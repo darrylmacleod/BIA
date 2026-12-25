@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Business Impact Analysis (BIA) Tool</title>
+<style>
+:root {
+  --ink: #0f172a; --text: #334155; --muted: #56657a; --accent: #0369a1; --accent-ink: #fff; --accent-soft: #e6f4fd; --accent-line: #9bd3f4;
+  --bg: #f4f6f9; --surface: #fff; --panel: #f7f9fc; --line: #e1e7ef; --field: #8492a6; --hover: #eef2f7;
+  --bad: #b91c1c; --bad-soft: #fdf0f0; --todo: #92400e; --todo-soft: #fff7e6; --ok: #15803d; --ok-soft: #ecfaf1;
+  --l1: #fff1e8; --l2: #fdc9a4; --l3: #c2410c; --l4: #6b210c; --l1t: #0f172a; --l2t: #0f172a; --l3t: #fff; --l4t: #fff;
+  --side: #0f172a; --side-text: #cbd5e1; --side-muted: #94a3b8; --side-on: #1e3a56;
+  --shadow: 0 1px 2px rgb(15 23 42 / .05), 0 4px 16px rgb(15 23 42 / .05); color-scheme: light;
+}
+@media screen { :root[data-theme=dark] {
+  --ink: #f1f5f9; --text: #cbd5e1; --muted: #9aa9bd; --accent: #38bdf8; --accent-ink: #082032; --accent-soft: #10293c; --accent-line: #1f5577;
+  --bg: #0b1220; --surface: #131c2c; --panel: #182335; --line: #29364b; --field: #64748b; --hover: #1e2b40;
+  --bad: #fca5a5; --bad-soft: #391a1f; --todo: #fcd34d; --todo-soft: #33270f; --ok: #86efac; --ok-soft: #12301f;
+  --l1: #35261f; --l2: #7a3b18; --l3: #ea6a1f; --l4: #fdd9bd; --l1t: #f1f5f9; --l2t: #fff; --l3t: #1c0d04; --l4t: #1c0d04;
+  --side: #080e1a; --side-on: #17304a; --shadow: none; color-scheme: dark;
+} }
+* { box-sizing: border-box; }
+body { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; line-height: 1.55; font-size: 16px; }
+h1, h2, h3, h4 { color: var(--ink); line-height: 1.25; margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font-size: 1.9rem; letter-spacing: -.02em; } h3 { font-size: 1.2rem; } h4 { font-size: 1rem; }
+p { margin: 0; max-width: 70ch; } a { color: var(--accent); } strong { color: var(--ink); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
+.side { background: var(--side); color: var(--side-text); position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; padding: 20px 12px; }
+.brand { padding: 0 12px 16px; } .brand h1 { color: #fff; font-size: 1.05rem; } .brand span { font-size: .85rem; color: var(--side-muted); overflow-wrap: anywhere; }
+.prog { margin: 0 12px 12px; font-size: .85rem; } .prog i { display: block; height: 6px; border-radius: 3px; background: #334155; margin-top: 6px; overflow: hidden; } .prog b { display: block; height: 100%; background: #38bdf8; border-radius: 3px; }
+nav { position: relative; } nav button { display: grid; grid-template-columns: 24px 1fr; gap: 10px; width: 100%; align-items: center; text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px 12px; min-height: 40px; font: inherit; font-size: .95rem; color: var(--side-text); cursor: pointer; }
+nav button:hover { background: #1e293b; color: #fff; } nav button[aria-current] { background: var(--side-on); color: #fff; font-weight: 600; } nav button:focus-visible { outline-color: #38bdf8; outline-offset: -3px; }
+nav h2 { font-size: .8rem; font-weight: 600; letter-spacing: 0; color: var(--side-muted); padding: 14px 12px 4px; }
+.dot { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #64748b; font-size: .75rem; font-weight: 700; display: grid; place-items: center; color: var(--side-text); }
+.dot.done { background: #22c55e; border-color: #22c55e; color: #052e13; } .dot.error { background: #f87171; border-color: #f87171; color: #450a0a; } .dot.part { border-color: #fbbf24; color: #fbbf24; }
+.top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 12px 40px; display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+#status { font-size: .875rem; color: var(--ok); font-weight: 600; margin-right: auto; } #status.bad { color: var(--bad); }
+main { padding: 32px 40px 64px; min-width: 0; max-width: 1240px; } main:focus { outline: none; }
+main > * + * { margin-top: 24px; } .stack > * + *, [data-live] > * + * { margin-top: 16px; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sub { font-size: 1.05rem; margin-top: 8px !important; } .hint { color: var(--muted); font-size: .9rem; }
+.card, .box { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--line); padding: 24px; }
+.card > * + *, .box > * + * { margin-top: 16px; } .cardhead { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.hero { background: var(--side); color: #cbd5e1; border-radius: 18px; padding: 32px; } .hero > * + * { margin-top: 14px; } .hero h2 { color: #fff; max-width: 26ch; } .hero strong { color: #fff; } .hero p { max-width: 62ch; }
+.hero .b { background: transparent; color: #fff; border-color: #64748b; } .hero .b:hover { background: #1e293b; border-color: #94a3b8; } .hero .b.go { background: #38bdf8; color: #082032; border-color: #38bdf8; } .hero .b.go:hover { background: #7dd3fc; }
+.guide { background: var(--accent-soft); border-radius: 14px; padding: 16px 24px; } .guide summary { color: var(--ink); } .guide ol { margin: 8px 0 0; padding-left: 22px; } .guide li { max-width: 70ch; margin-top: 6px; }
+.guide dl { margin: 14px 0 4px; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: .9rem; } .guide dt { font-weight: 600; color: var(--ink); } .guide dd { margin: 0; }
+.nextup { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 12px 16px 12px 24px; } .nextup > span { flex: 1; min-width: 200px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px; align-items: start; } .g4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.f { min-width: 0; } .f.wide { grid-column: 1 / -1; } .f .hint { margin-top: 4px; }
+.lrow { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; } label, .lab { display: block; font-weight: 600; color: var(--ink); font-size: .925rem; } .lab { margin-bottom: 5px; }
+.q { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--field); background: none; color: var(--muted); font: 700 12px/1 inherit; font-family: inherit; padding: 0; cursor: pointer; flex: none; position: relative; } .q::after { content: ''; position: absolute; inset: -8px; } .q:hover { color: var(--accent); border-color: var(--accent); }
+input, textarea, select { width: 100%; padding: 10px 12px; border: 1px solid var(--field); border-radius: 8px; font: inherit; font-size: 1rem; background: var(--surface); color: var(--ink); }
+input:hover, textarea:hover, select:hover { border-color: var(--accent); } textarea { min-height: 88px; resize: vertical; field-sizing: content; } input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+input[type=checkbox], input[type=radio] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--accent); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 0; padding: 7px 0; color: var(--text); cursor: pointer; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0; }
+.dur { display: flex; gap: 6px; } .dur input { min-width: 60px; flex: 1; } .dur select { width: auto; min-width: 108px; }
+button.b { font: inherit; font-weight: 600; font-size: .95rem; padding: 9px 16px; min-height: 42px; border-radius: 9px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); cursor: pointer; }
+button.b:hover { background: var(--hover); border-color: var(--accent); } button.b:active { transform: translateY(1px); } button.b.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } button.b.go:hover { filter: brightness(1.12); }
+button.b.del { color: var(--bad); border-color: transparent; background: transparent; } button.b.del:hover { background: var(--bad-soft); border-color: var(--bad); } button.b.small { padding: 5px 12px; min-height: 34px; font-size: .875rem; } button.b:disabled { opacity: .5; cursor: not-allowed; }
+button.lnk { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+.seg { display: inline-flex; background: var(--hover); border-radius: 10px; padding: 4px; gap: 4px; } .seg button { border: 0; background: none; font: inherit; font-size: .9rem; font-weight: 600; color: var(--text); padding: 7px 14px; border-radius: 7px; cursor: pointer; } .seg button[aria-pressed=true] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(15 23 42 / .15); }
+.scroll { overflow-x: auto; max-width: 100%; } table { border-collapse: collapse; width: 100%; font-size: .925rem; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; } thead th { color: var(--muted); font-size: .85rem; font-weight: 600; vertical-align: bottom; } tbody tr:last-child > * { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } th.c { text-align: center; white-space: nowrap; } td.nw { white-space: nowrap; } td.num { font-variant-numeric: tabular-nums; }
+.dense table { font-size: .85rem; } .dense th, .dense td { padding: 8px 6px; } .dense .hint { font-size: inherit; }
+.matrix td, .matrix th { padding: 4px; vertical-align: middle; border: 0; } .matrix th:first-child { min-width: 170px; padding-left: 0; color: var(--ink); } .matrix td { min-width: 82px; }
+.matrix select { padding: 10px 6px; font-weight: 700; text-align: center; } .matrix input { padding: 10px 8px; } .matrix input[type=number] { text-align: right; min-width: 92px; } .matrix select.txt { font-weight: 400; text-align: left; }
+.v1 { background: var(--l1) !important; color: var(--l1t) !important; } .v2 { background: var(--l2) !important; color: var(--l2t) !important; } .v3 { background: var(--l3) !important; color: var(--l3t) !important; } .v4 { background: var(--l4) !important; color: var(--l4t) !important; }
+.drop { outline: 3px dashed var(--bad); outline-offset: 1px; }
+.lv { text-align: center; font-weight: 700; border: 2px solid var(--surface); border-radius: 6px; font-variant-numeric: tabular-nums; } .lv0 { color: var(--muted); font-weight: 400; } .lv.hit { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .875rem; } .legend i { display: inline-block; min-width: 24px; text-align: center; border-radius: 5px; font-style: normal; font-weight: 700; margin-right: 6px; } .legend i.key { min-width: 18px; height: 10px; border-radius: 3px; }
+.tag { display: inline-block; font-size: .8rem; font-weight: 700; padding: 2px 9px; border-radius: 6px; white-space: nowrap; } .tag.bad { color: var(--bad); background: var(--bad-soft); } .tag.todo { color: var(--todo); background: var(--todo-soft); } .tag.ok { color: var(--ok); background: var(--ok-soft); } .tag.mut { color: var(--muted); background: var(--hover); }
+.list { list-style: none; padding: 0; margin: 0; } .list li { display: grid; grid-template-columns: 112px 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: start; } .list li:last-child { border: 0; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; margin: 0; } .facts dt { font-size: .9rem; color: var(--muted); } .facts dd { margin: 0; font-size: 1.8rem; font-weight: 700; color: var(--ink); line-height: 1.25; } .facts dd small { font-size: .875rem; font-weight: 400; display: block; color: var(--text); margin-top: 2px; }
+.result { background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 14px; padding: 20px 24px; } .result > * + * { margin-top: 12px; } .result td { border-color: var(--accent-line); }
+.big { font-size: 1.3rem; color: var(--ink); font-weight: 700; }
+.pick { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; } .pick .f { flex: 1; min-width: 220px; }
+details summary { cursor: pointer; font-weight: 600; color: var(--accent); } details[open] > summary { margin-bottom: 12px; } details.card { padding: 16px 24px; } details.card + details.card { margin-top: 8px; } summary .tag { margin-left: 8px; }
+.foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 8px; }
+.banner { background: var(--todo-soft); color: var(--todo); padding: 12px 40px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; } .banner[hidden] { display: none; }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; border: 1px solid #475569; padding: 12px 20px; border-radius: 12px; display: flex; gap: 16px; align-items: center; z-index: 20; max-width: calc(100vw - 32px); box-shadow: 0 8px 30px rgb(0 0 0 / .3); } #toast[hidden] { display: none; } #toast button { background: none; border: 0; color: #7dd3fc; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+#pop { position: absolute; z-index: 30; width: min(320px, calc(100vw - 32px)); background: #0f172a; color: #e2e8f0; border: 1px solid #475569; border-radius: 10px; padding: 14px 16px; font-size: .925rem; box-shadow: 0 8px 30px rgb(0 0 0 / .25); } #pop[hidden] { display: none; } #pop strong { color: #fff; display: block; margin-bottom: 4px; }
+dialog { border: 1px solid var(--line); border-radius: 16px; padding: 28px; max-width: 480px; width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto; color: inherit; background: var(--surface); } dialog::backdrop { background: rgb(8 14 26 / .6); } dialog > * + * { margin-top: 14px; } dialog.wide { max-width: 760px; }
+.end { justify-content: flex-end; margin-top: 20px; }
+.formats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; } .formats button { font: inherit; text-align: left; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; } .formats button:hover { border-color: var(--accent); background: var(--accent-soft); } .formats button { display: flex; flex-direction: column; align-items: flex-start; } .formats b { display: block; color: var(--ink); font-size: 1.05rem; } .formats span { font-size: .875rem; }
+svg.curve { display: block; width: 100%; min-width: 520px; max-width: 720px; height: auto; } svg text { font: 13px Inter, ui-sans-serif, -apple-system, 'Segoe UI', sans-serif; fill: var(--text); } .s-grid { stroke: var(--line); } .s-lim { stroke: var(--bad); } .s-line { stroke: var(--ink); }
+.tl { display: grid; grid-template-columns: minmax(130px, 210px) minmax(420px, 1fr); gap: 0 16px; font-size: .925rem; min-width: 600px; } .tl > div { padding: 7px 0; } .tl .tr { position: relative; height: 38px; padding: 0; } .tl .tr::before { content: ''; position: absolute; inset: 18px 0 auto; border-top: 1px solid var(--line); } .tl .seg1, .tl .seg2, .tl .seg3 { position: absolute; top: 12px; height: 14px; border-radius: 4px; }
+.seg1 { background: #94a3b8; } .seg2 { background: var(--accent); } .seg3 { background: var(--accent-line); } .tl .mk { position: absolute; top: 6px; height: 26px; border-left: 3px solid var(--bad); } .tl .ax { position: relative; height: 24px; color: var(--muted); font-size: .8rem; padding: 0; } .tl .ax span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.legend i.mkk { min-width: 0; width: 3px; height: 16px; border-radius: 0; background: var(--bad); vertical-align: -3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.report .rtitle { font-size: 1.8rem; font-weight: 700; color: var(--ink); line-height: 1.2; } .report h2 { font-size: 1.35rem; margin-top: 36px; } .report h3 { margin-top: 24px; } .report p, .report table, .report ul, .report .legend { margin-top: 10px; } .report .kv th { width: 210px; font-weight: 600; color: var(--ink); } .report .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sheet .blank td { height: 34px; border: 1px solid var(--field); } .sheet .line { border-bottom: 1px solid var(--field); height: 34px; }
+.addlist { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 8px 16px; } .addlist h4 { margin: 12px 0 2px; }
+#print { display: none; }
+@media (max-width: 960px) {
+  .app { grid-template-columns: minmax(0, 1fr); } .side { position: static; height: auto; padding: 12px; min-width: 0; } .brand { padding: 4px 8px 8px; } .prog { margin: 0 8px 8px; }
+  nav { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 4px; } nav h2 { display: none; } nav button { width: auto; flex: none; white-space: nowrap; }
+  .top { padding: 10px 16px; } main { padding: 20px 16px 48px; } h2 { font-size: 1.55rem; } .hero, .card, .box { padding: 18px; } .guide, .result { padding: 14px 18px; }
+  .list li { grid-template-columns: 1fr; gap: 4px; } .guide dl { grid-template-columns: 1fr; } .guide dd { margin-bottom: 6px; } .matrix th:first-child { min-width: 120px; } .banner { padding: 12px 16px; }
+}
+@media (prefers-reduced-motion: no-preference) { button, input, select, textarea { transition: background-color .12s, border-color .12s; } }
+@page { margin: 14mm; }
+.prose { scroll-margin-top: 80px; } .prose:focus { outline: none; } .prose p, .prose li, .prose dd { max-width: 72ch; } .prose h4 { margin-top: 22px; } .prose ol, .prose ul { padding-left: 22px; } .prose li + li { margin-top: 8px; } .prose li .scroll { margin: 10px 0; }
+.gt { min-width: 520px; } .gt th[scope=row] { font-weight: 600; color: var(--ink); text-align: left; width: 28%; } .gt th .hint { font-weight: 400; } .gm { min-width: 420px; max-width: 620px; } .gm td { text-align: center; }
+.qa { margin: 12px 0 0; } .qa dt { break-after: avoid; } .prose .qa dd { break-inside: avoid; } .qa dt { font-weight: 600; color: var(--ink); } .qa dd { margin: 4px 0 16px; } .qa dd:last-child { margin-bottom: 0; }
+.toc ol { columns: 2; column-gap: 32px; margin: 14px 0 0; padding-left: 24px; } .toc li { margin-bottom: 8px; break-inside: avoid; } @media (max-width: 700px) { .toc ol { columns: 1; } }
+@media screen and (max-width: 700px) { .gt { min-width: 0; } .gt, .gt tbody, .gt tr, .gt th, .gt td { display: block; } .gt thead { display: none; } .gt tr { padding: 10px 0; border-bottom: 1px solid var(--line); } .gt tr:last-child { border: 0; } .gt tbody th[scope=row], .gt td { width: auto; padding: 2px 0; border: 0; } }
+svg .s-b { font-weight: 600; fill: var(--ink); }
+@media print { .prose .hint { font-size: 8pt; line-height: 1.4; } .prose p, .prose li, .prose dd { max-width: none; }
+  :root { --surface: #fff; --bg: #fff; } body { background: #fff; font-size: 10pt; } body > *:not(#print) { display: none !important; } #print { display: block; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } p { max-width: none; }
+  table { font-size: 8.5pt; } thead th { font-size: inherit; } .report h3 + p { break-after: avoid; } th, td { padding: 4px 6px; border-color: #cbd5e1; } tr, svg, .keep, .tl { break-inside: avoid; } thead { display: table-header-group; } h2, h3, h4, .legend { break-after: avoid; } .scroll { overflow: visible; } .report h2 { margin-top: 20px; font-size: 14pt; }
+  .dense table { font-size: 8pt; } .dense th, .dense td { padding: 3px 4px; } .tag { border: 1px solid currentColor; } .tl { min-width: 0; grid-template-columns: 150px 1fr; font-size: 8.5pt; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side"><div class="brand"><h1>Business Impact Analysis</h1><span id="orgname"></span></div><div class="prog"></div><nav aria-label="Pages"></nav></aside>
+<div>
+<header class="top"><span id="status" role="status"></span><button type="button" class="b small" id="theme" data-a="theme"></button><button type="button" class="b small" data-a="export">Download backup</button><button type="button" class="b small go" data-a="exportdlg">Export</button></header>
+<div class="banner" id="banner" role="alert" hidden><span>This analysis was changed in another window. Saving is paused here.</span><button type="button" class="b small" data-a="theirs">Load the other version</button><button type="button" class="b small" data-a="mine">Keep this version</button></div>
+<main tabindex="-1"></main>
+</div>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="ask"></dialog>
+<dialog id="dlg"></dialog>
+<div id="pop" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<noscript>This tool needs JavaScript.</noscript>
+<div id="print"></div>
+<script>
+/* ---------- Core: data model and calculations. No page access in this block. ---------- */
+const BIA = (() => {
+  const UNIT = { m: 1 / 60, h: 1, d: 24 };
+  const RES_CATS = ['People', 'IT system', 'Data and records', 'Supplier or service', 'Site or workspace', 'Equipment', 'Utility', 'Other'];
+  const DATA_CATS = ['IT system', 'Data and records'];
+  const BASIS = { tested: 'Tested or exercised', contract: 'Contract or SLA', estimate: 'Expert estimate', unknown: 'Unknown' };
+  const uid = p => p + '_' + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+  const dur = (v = '', u = 'h') => ({ v: String(v), u });
+  /* A duration is {v, u}. Returns hours, or null when it is blank or not a valid number. */
+  const toH = d => {
+    if (!d || d.v === '' || d.v == null) return null;
+    const n = Number(d.v);
+    return Number.isFinite(n) && n >= 0 && UNIT[d.u] ? n * UNIT[d.u] : null;
+  };
+  const fmt = h => {
+    if (h == null) return '–';
+    let m = Math.round(h * 60);
+    if (m === 0) return '0';
+    const d = Math.floor(m / 1440); m -= d * 1440;
+    const hr = Math.floor(m / 60); m -= hr * 60;
+    return [d && d + ' d', hr && hr + ' h', m && m + ' min'].filter(Boolean).join(' ');
+  };
+  const EPS = 1e-6;
+
+  const defaults = () => ({
+    app: 'bia-tool', v: 2, updated: '',
+    scope: { org: '', title: '', lead: '', sponsor: '', version: '1.0', start: '', end: '', nextReview: '', method: '', period: dur(30, 'd'), inScope: '', outScope: '', assumptions: '' },
+    crit: {
+      horizons: [[4, 'h'], [1, 'd'], [3, 'd'], [7, 'd'], [14, 'd'], [30, 'd']].map(([v, u], i) => ({ id: 'h_' + (i + 1), ...dur(v, u) })),
+      levelNames: ['Low', 'Medium', 'High', 'Very high'],
+      cats: [
+        { id: 'c_safety', name: 'Health and safety', levels: ['Harm to people is ruled out', 'Harm to people is unlikely', 'Harm to people cannot be ruled out', 'Acute danger to life or serious injury'] },
+        { id: 'c_ops', name: 'Operations', levels: ['Business is barely affected', 'Noticeable effect, backlog expected', 'Heavily restricted, backlog cleared only with extra effort', 'Fundamental, long-lasting effect, backlog cannot be cleared'] },
+        { id: 'c_legal', name: 'Legal, regulatory and contractual', levels: ['Minor breach of internal rules, no consequences', 'Breach of internal rules only', 'Breach of law or contract with considerable consequences such as high fines', 'Severe breach of law with criminal consequences, or ruinous penalties'] },
+        { id: 'c_rep', name: 'Reputation', levels: ['Isolated, short-lived loss of standing', 'Slight loss of standing or trust', 'Considerable, lasting loss of trust', 'Fundamental, lasting and public loss of trust'] },
+        { id: 'c_fin', name: 'Financial', levels: ['Loss is insignificant', 'Loss is tolerable', 'Loss is considerable and lasting', 'Loss threatens the organisation\'s existence'] }
+      ],
+      intolerable: 3, response: dur(1, 'h'), bufferPct: '10', currency: 'USD', fin: ['', '', ''],
+      tiers: [{ name: 'Tier 1', max: dur(4, 'h') }, { name: 'Tier 2', max: dur(1, 'd') }, { name: 'Tier 3', max: dur(3, 'd') }]
+    },
+    products: [], procs: [], res: [], actions: [],
+    sign: { name: '', role: '', date: '', decision: '', notes: '', c: [false, false, false, false], fp: '', at: '', open: 0 }
+  });
+  const newProduct = () => ({ id: uid('g'), name: '', owner: '', customers: '', max: dur('', 'd'), why: '' });
+  const newProc = () => ({
+    id: uid('p'), name: '', dept: '', owner: '', expert: '', desc: '', products: [], inputs: '', outputs: '', volume: '', location: '', peak: '', legal: '',
+    r: {}, loss: {}, why: '', ov: dur(), ovWhy: '', rto: dur(), run: dur(), mbcoPct: '', mbco: '', workaround: '', cRev: '', cShare: '', cExtra: '', cOnce: '', cOnceAt: dur('', 'd'), deps: [], uses: []
+  });
+  const newRes = () => ({ id: uid('r'), name: '', cat: '', owner: '', contact: '', alt: '', altDesc: '', strategy: '', rta: dur(), basis: '', testDate: '', evidence: '', backup: dur() });
+  const newDep = () => ({ id: uid('d'), pid: '', cover: dur(), note: '' });
+  const newUse = () => ({ id: uid('u'), rid: '', rto: dur(), rpo: dur(), normal: '', q: {}, note: '' });
+  const newAction = () => ({ id: uid('a'), title: '', owner: '', due: '', pri: 'Medium', status: 'Open', key: '' });
+
+  /* Rebuild any loaded data on top of the defaults, so a damaged or edited file cannot break the page. */
+  const normalise = raw => {
+    if (!raw || typeof raw !== 'object' || raw.app !== 'bia-tool') throw new Error('This is not a BIA tool backup file.');
+    if (raw.v !== 2) throw new Error('This backup was made by a different version of the tool.');
+    const D = defaults();
+    const str = (x, max = 20000) => typeof x === 'string' ? x.slice(0, max) : typeof x === 'number' && Number.isFinite(x) ? String(x) : '';
+    const num = x => { const s = str(x).trim(); return s !== '' && Number.isFinite(Number(s)) && Number(s) >= 0 ? s : ''; };
+    const du = (x, d = dur()) => x && typeof x === 'object' ? dur(num(x.v), Object.hasOwn(UNIT, x.u) ? x.u : 'h') : d;
+    const arr = x => Array.isArray(x) ? x.filter(o => o && typeof o === 'object') : [];
+    const seen = new Set();
+    const id = (x, p) => { let s = typeof x === 'string' && new RegExp('^' + p + '_[a-z0-9]{1,20}$').test(x) && !seen.has(x) ? x : uid(p); seen.add(s); return s; };
+    const pick = (o, tmpl) => { const r = {}; for (const k in tmpl) { const t = tmpl[k]; r[k] = typeof t === 'string' ? str(o?.[k]) : t && 'v' in t && 'u' in t ? du(o?.[k], t) : t; } return r; };
+    const S = defaults();
+    S.updated = str(raw.updated, 40);
+    S.scope = pick(raw.scope, D.scope);
+    const c = raw.crit || {};
+    const hs = arr(c.horizons).map(h => ({ id: id(h.id, 'h'), ...du(h) }));
+    if (hs.length) S.crit.horizons = hs;
+    const cs = arr(c.cats).map(k => ({ id: id(k.id, 'c'), name: str(k.name, 200), levels: [0, 1, 2, 3].map(i => str(k.levels?.[i], 500)) }));
+    if (cs.length) S.crit.cats = cs;
+    S.crit.levelNames = [0, 1, 2, 3].map(i => str(c.levelNames?.[i], 40) || D.crit.levelNames[i]);
+    S.crit.intolerable = [2, 3, 4].includes(Number(c.intolerable)) ? Number(c.intolerable) : 3;
+    S.crit.response = du(c.response, D.crit.response);
+    S.crit.bufferPct = num(c.bufferPct);
+    S.crit.currency = str(c.currency, 10);
+    S.crit.fin = [0, 1, 2].map(i => num(c.fin?.[i]));
+    S.crit.tiers = [0, 1, 2].map(i => ({ name: str(c.tiers?.[i]?.name, 40) || D.crit.tiers[i].name, max: du(c.tiers?.[i]?.max, D.crit.tiers[i].max) }));
+    S.products = arr(raw.products).map(o => ({ ...pick(o, newProduct()), id: id(o.id, 'g') }));
+    S.res = arr(raw.res).map(o => ({ ...pick(o, newRes()), id: id(o.id, 'r') }));
+    S.res.forEach(r => { if (!RES_CATS.includes(r.cat)) r.cat = ''; if (!Object.hasOwn(BASIS, r.basis)) r.basis = ''; if (!['yes', 'no'].includes(r.alt)) r.alt = ''; });
+    const has = (list, x) => list.some(o => o.id === x);
+    const H = S.crit.horizons, K = S.crit.cats;
+    const byH = o => { const r = {}; H.forEach(h => { if (o && typeof o === 'object' && Object.hasOwn(o, h.id) && num(o[h.id]) !== '') r[h.id] = num(o[h.id]); }); return r; };
+    const src = arr(raw.procs);
+    S.procs = src.map(o => {
+      const p = { ...pick(o, { ...newProc(), products: '', r: '', loss: '', deps: '', uses: '' }), id: id(o.id, 'p') };
+      p.products = (Array.isArray(o.products) ? o.products : []).filter(x => has(S.products, x));
+      p.r = {};
+      K.forEach(k => { if (o.r && typeof o.r === 'object' && Object.hasOwn(o.r, k.id)) { const row = {}; H.forEach(h => { const n = Number(o.r[k.id]?.[h.id]); if ([1, 2, 3, 4].includes(n)) row[h.id] = n; }); if (Object.keys(row).length) p.r[k.id] = row; } });
+      p.loss = byH(o.loss);
+      p.uses = arr(o.uses).map(u => ({ ...pick(u, { ...newUse(), q: '' }), id: id(u.id, 'u'), rid: has(S.res, u.rid) ? u.rid : '', q: byH(u.q) }));
+      return p;
+    });
+    S.procs.forEach((p, i) => { p.deps = arr(src[i].deps).map(d => ({ ...pick(d, newDep()), id: id(d.id, 'd'), pid: has(S.procs, d.pid) && d.pid !== p.id ? d.pid : '' })); });
+    S.actions = arr(raw.actions).map(o => ({ ...pick(o, newAction()), id: id(o.id, 'a') }));
+    const s = raw.sign || {};
+    S.sign = { ...pick(s, { name: '', role: '', date: '', decision: '', notes: '', fp: '', at: '' }), c: [0, 1, 2, 3].map(i => s.c?.[i] === true), open: Number(s.open) || 0 };
+    return S;
+  };
+
+  /* Everything an approver signs. Actions carry on after approval, so they are left out. */
+  const fingerprint = S => {
+    const { sign, updated, actions, ...rest } = normalise(S);
+    const t = JSON.stringify(rest);
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < t.length; i++) { const ch = t.charCodeAt(i); a = Math.imul(a ^ ch, 2654435761); b = Math.imul(b ^ ch, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  };
+
+  const horizonsOf = S => S.crit.horizons.map(h => ({ ...h, h: toH(h) })).filter(h => h.h != null && h.h > 0).sort((a, b) => a.h - b.h);
+  /* Round a suggested target down, never up. */
+  const floorNice = h => h <= 0 ? 0 : h < 1 ? Math.floor(h * 12 + EPS) / 12 : h < 24 ? Math.floor(h * 2 + EPS) / 2 : Math.floor(h + EPS);
+
+  const calc = S => {
+    const H = horizonsOf(S), K = S.crit.cats, T = S.crit.intolerable;
+    const resp = toH(S.crit.response) ?? 0, buf = Math.min(100, Number(S.crit.bufferPct) || 0) / 100;
+    const F = [];
+    const add = (sev, step, msg, o = {}) => F.push({ sev, step, msg, ...o });
+    const nm = (o, what) => o.name.trim() || 'Unnamed ' + what;
+    const P = {}, R = {};
+    const procById = Object.fromEntries(S.procs.map(p => [p.id, p])), resById = Object.fromEntries(S.res.map(r => [r.id, r]));
+
+    /* Pass 1: impact, MTPD and the RTO limit for each process */
+    S.procs.forEach(p => {
+      const c = P[p.id] = { worst: [], missing: 0, drops: [], lossDrops: [], via: [], dependants: [] };
+      const cell = (k, h) => p.r[k.id]?.[h.id] || 0;
+      H.forEach(h => {
+        const v = K.map(k => cell(k, h));
+        c.worst.push(Math.max(0, ...v)); c.missing += v.filter(x => !x).length;
+      });
+      c.total = K.length * H.length; c.rated = c.total - c.missing;
+      K.forEach(k => { let top = 0; H.forEach(h => { const v = cell(k, h); if (v && v < top) c.drops.push(k.id + '|' + h.id); top = Math.max(top, v); }); });
+      let topLoss = -1; H.forEach(h => { const v = p.loss[h.id]; if (v === undefined || v === '') return; if (Number(v) < topLoss) c.lossDrops.push(h.id); topLoss = Math.max(topLoss, Number(v)); });
+      const at = c.worst.findIndex(x => x >= T);
+      c.at = at;
+      c.derived = at < 0 ? null : H[at].h;
+      c.drivers = at < 0 ? [] : K.filter(k => cell(k, H[at]) >= T).map(k => k.name);
+      const upto = at < 0 ? H.length : at;
+      let gaps = 0; for (let i = 0; i < upto; i++) K.forEach(k => { if (!cell(k, H[i])) gaps++; });
+      c.settled = H.length > 0 && K.length > 0 && gaps === 0;
+      const ov = toH(p.ov);
+      c.ov = ov;
+      c.mtpd = ov != null && (c.derived == null || ov <= c.derived) ? ov : c.derived;
+      c.src = c.mtpd == null ? '' : ov != null && c.mtpd === ov ? 'set' : 'rated';
+      c.own = c.mtpd != null;
+      c.run = toH(p.run) ?? 0;
+      c.rto = toH(p.rto);
+      if (c.own) { c.limit = c.mtpd - resp - c.run; c.target = c.limit - c.mtpd * buf; c.suggest = floorNice(c.target); }
+      c.early = H.length ? K.reduce((s, k) => s + cell(k, H[0]), 0) : 0;
+    });
+
+    /* Pass 2: a process that a time-critical process cannot run without becomes time-critical too */
+    const upstream = p => p.deps.filter(d => procById[d.pid] && d.pid !== p.id);
+    S.procs.forEach(p => upstream(p).forEach(d => P[d.pid].dependants.push({ pid: p.id, cover: toH(d.cover) ?? 0 })));
+    const queue = S.procs.filter(p => P[p.id].own).map(p => p.id);
+    queue.forEach(x => { P[x].critical = true; });
+    while (queue.length) { const x = queue.shift(); upstream(procById[x]).forEach(d => { const c = P[d.pid]; if (!c.via.includes(x)) c.via.push(x); if (!c.critical) { c.critical = true; queue.push(d.pid); } }); }
+    S.procs.forEach(p => {
+      const c = P[p.id];
+      const need = c.dependants.filter(d => P[d.pid].critical && P[d.pid].rto != null).map(d => ({ pid: d.pid, h: P[d.pid].rto + d.cover })).sort((a, b) => a.h - b.h)[0];
+      c.need = need || null;
+      c.status = c.critical ? 'critical' : c.settled ? 'not' : 'open';
+      if (c.critical && c.rto != null) { const t = S.crit.tiers.find(t => toH(t.max) != null && c.rto <= toH(t.max) + EPS); c.tier = t ? t.name : 'After ' + S.crit.tiers[2].name; }
+    });
+    /* Dependency loops */
+    const loops = new Set(), state = {};
+    const walk = (x, path) => { state[x] = 1; upstream(procById[x]).forEach(d => { if (state[d.pid] === 1) path.slice(path.indexOf(d.pid)).forEach(i => loops.add(i)); else if (!state[d.pid]) walk(d.pid, [...path, d.pid]); }); state[x] = 2; };
+    S.procs.forEach(p => { if (!state[p.id]) walk(p.id, [p.id]); });
+
+    /* Recovery order: RTO, then MTPD, then early impact. At equal RTO, a needed process goes first. */
+    const inf = x => x == null ? Infinity : x;
+    const cmp = (a, b) => { const x = P[a.id], y = P[b.id]; return (inf(x.rto) === inf(y.rto) ? 0 : inf(x.rto) - inf(y.rto)) || (inf(x.mtpd) === inf(y.mtpd) ? 0 : inf(x.mtpd) - inf(y.mtpd)) || y.early - x.early || a.name.localeCompare(b.name); };
+    const pool = S.procs.filter(p => P[p.id].critical).sort(cmp), order = [];
+    while (pool.length) {
+      const top = inf(P[pool[0].id].rto);
+      const same = pool.filter(p => inf(P[p.id].rto) === top);
+      const next = same.find(p => !upstream(p).some(d => same.some(q => q.id === d.pid))) || same[0];
+      order.push(next.id); pool.splice(pool.indexOf(next), 1);
+    }
+
+    /* Pass 3: resources take the strictest RTO and RPO of the time-critical processes that use them */
+    S.res.forEach(r => {
+      const c = R[r.id] = { users: [], rto: null, rpo: null, isData: DATA_CATS.includes(r.cat) };
+      S.procs.forEach(p => p.uses.filter(u => u.rid === r.id).forEach(u => c.users.push({ pid: p.id, critical: !!P[p.id].critical, rto: toH(u.rto) ?? P[p.id].rto, rpo: toH(u.rpo) })));
+      const crit = c.users.filter(u => u.critical);
+      c.crit = [...new Set(crit.map(u => u.pid))];
+      const min = k => { const v = crit.map(u => u[k]).filter(x => x != null); return v.length ? Math.min(...v) : null; };
+      c.rto = min('rto'); c.rpo = c.isData ? min('rpo') : null;
+      const rta = r.basis === 'unknown' ? null : toH(r.rta), bk = toH(r.backup);
+      c.rta = rta; c.backup = bk;
+      c.rtoOk = c.rto == null || !c.crit.length ? '' : rta == null ? 'unknown' : rta <= c.rto + EPS ? 'yes' : 'no';
+      c.rpoOk = c.rpo == null || !c.crit.length ? '' : bk == null ? 'unknown' : bk <= c.rpo + EPS ? 'yes' : 'no';
+      c.spof = c.crit.length > 0 && r.alt === 'no';
+      c.shared = c.crit.length >= 3;
+    });
+
+    /* Gaps: shortfalls in the organisation, as opposed to mistakes in the analysis */
+    const gaps = [];
+    S.res.forEach(r => {
+      const c = R[r.id], n = nm(r, 'resource'), g = (kind, msg, action) => gaps.push({ key: kind + ':' + r.id, rid: r.id, kind, msg, action });
+      if (!c.crit.length) return;
+      if (c.rtoOk === 'no') g('rto', `${n} takes ${fmt(c.rta)} to recover, but it is needed within ${fmt(c.rto)}.`, `Bring recovery of ${n} down from ${fmt(c.rta)} to ${fmt(c.rto)} or less`);
+      if (c.rtoOk === 'unknown') g('rtaq', `Nobody has stated how long ${n} takes to recover. It is needed within ${fmt(c.rto)}.`, `Establish the actual recovery time of ${n}`);
+      if (c.rtoOk === 'yes' && r.basis !== 'tested') g('test', `The recovery time of ${n} meets the target but has not been tested.`, `Test the recovery of ${n} against its ${fmt(c.rto)} target`);
+      if (c.rpoOk === 'no') g('rpo', `${n} is backed up every ${fmt(c.backup)}, but no more than ${fmt(c.rpo)} of data can be lost.`, `Back up or replicate ${n} at least every ${fmt(c.rpo)}`);
+      if (c.rpoOk === 'unknown') g('rpoq', `The backup interval of ${n} is not known. No more than ${fmt(c.rpo)} of data can be lost.`, `Establish the backup interval of ${n}`);
+      if (c.spof) g('spof', `${n} is a single point of failure: ${c.crit.length === 1 ? 'one time-critical process needs' : c.crit.length + ' time-critical processes need'} it and it has no alternative.`, `Find an alternative for ${n}, or assess and accept the risk`);
+      else if (c.shared) g('conc', `${c.crit.length} time-critical processes rely on ${n}. Its loss would stop them together.`, `Assess the shared reliance on ${n}`);
+    });
+
+    /* Checks on the analysis itself. error = contradiction, todo = missing, note = worth a second look */
+    const s = S.scope;
+    [['org', 'the organisation'], ['lead', 'who leads the BIA'], ['sponsor', 'the management sponsor'], ['inScope', 'what is in scope'], ['method', 'how information is collected'], ['nextReview', 'the next review date']].forEach(([k, t]) => { if (!s[k].trim()) add('todo', 1, `State ${t}.`, { f: k }); });
+    if (s.start && s.end && s.end < s.start) add('error', 1, 'The BIA ends before it starts.');
+    if (s.nextReview && s.end && s.nextReview <= s.end) add('error', 1, 'The next review date is not after the end of this BIA.');
+    const period = toH(s.period);
+    if (S.crit.horizons.length !== H.length) add('error', 2, 'A time horizon is blank or zero.');
+    if (new Set(H.map(h => h.h)).size !== H.length) add('error', 2, 'Two time horizons are the same length.');
+    if (H.length < 5 || H.length > 8) add('note', 2, `There are ${H.length} time horizons. BSI 200-4 reports that five to eight work well in practice.`);
+    if (period != null && H.length && H[H.length - 1].h < period - EPS) add('note', 2, `The longest horizon (${fmt(H[H.length - 1].h)}) is shorter than the period to secure (${fmt(period)}).`);
+    if (H.length && resp >= H[0].h) add('note', 2, `The response time (${fmt(resp)}) is not shorter than the first horizon (${fmt(H[0].h)}), so no process can meet an MTPD of ${fmt(H[0].h)}.`);
+    if (toH(S.crit.response) == null) add('todo', 2, 'Enter the time needed to detect a disruption and declare it.');
+    K.forEach(k => { if (!k.name.trim() || k.levels.some(l => !l.trim())) add('todo', 2, `Name and describe all four levels of "${k.name.trim() || 'Unnamed category'}".`); });
+    const ft = S.crit.fin.map(x => x === '' ? null : Number(x)), ftSet = ft.filter(x => x != null);
+    if (ftSet.some((x, i) => i && x <= ftSet[i - 1])) add('error', 2, 'The financial thresholds must rise from level to level.');
+    const tm = S.crit.tiers.map(t => toH(t.max));
+    if (tm.some(x => x == null) || tm[0] >= tm[1] || tm[1] >= tm[2]) add('error', 2, 'The recovery tiers must have rising time limits.');
+
+    if (!S.products.length) add('todo', 3, 'Add at least one product or service.');
+    S.products.forEach(g => {
+      const o = { gid: g.id }, n = nm(g, 'product or service');
+      if (!g.name.trim()) add('todo', 3, 'Name every product and service.', o);
+      if (toH(g.max) == null) add('todo', 3, `${n}: agree the longest disruption management will accept.`, o);
+      if (S.procs.length && !S.procs.some(p => p.products.includes(g.id))) add('todo', 4, `${n}: no process is linked to it.`, o);
+    });
+    if (!S.procs.length) add('todo', 4, 'Add at least one process.');
+    const names = {};
+    S.procs.forEach(p => {
+      const c = P[p.id], n = nm(p, 'process'), o = { pid: p.id }, key = p.name.trim().toLowerCase();
+      if (!key) add('todo', 4, 'Name every process.', { ...o, f: 'name' }); else { if (names[key]) add('error', 4, `Two processes are called "${p.name.trim()}".`, o); names[key] = 1; }
+      if (!p.owner.trim()) add('todo', 4, `${n}: name an accountable owner.`, { ...o, f: 'owner' });
+      if (!p.desc.trim()) add('todo', 4, `${n}: describe the process.`, { ...o, f: 'desc' });
+      if (S.products.length && !p.products.length) add('note', 4, `${n}: not linked to a product or service. That is fine for a purely internal process.`, o);
+      /* step 5 */
+      if (c.missing) add(c.settled ? 'note' : 'todo', 5, `${n}: ${c.missing} of ${c.total} impact ratings are blank.${c.settled ? ' They do not change the MTPD.' : ''}`, o);
+      if (c.drops.length) add('error', 5, `${n}: an impact falls as the outage gets longer. Damage that has occurred can only stay level or grow.`, o);
+      if (c.lossDrops.length) add('error', 5, `${n}: the cumulative loss falls as the outage gets longer.`, o);
+      if (c.rated && !p.why.trim()) add('todo', 5, `${n}: explain the ratings, so that a later reviewer can follow them.`, { ...o, f: 'why' });
+      if (c.rated && !p.peak.trim()) add('note', 5, `${n}: record the worst time for an outage. The ratings should assume it.`, { ...o, f: 'peak' });
+      const fin = K.find(k => k.id === 'c_fin');
+      if (fin && ftSet.length) H.forEach(h => { const l = p.loss[h.id], rt = p.r.c_fin?.[h.id]; if (l === undefined || l === '' || !rt) return; let lvl = 1; ft.forEach((x, i) => { if (x != null && Number(l) >= x) lvl = i + 2; }); if (rt < lvl) add('note', 5, `${n}: a loss of ${Number(l).toLocaleString('en')} ${S.crit.currency} at ${fmt(h.h)} is level ${lvl} by your thresholds, but the financial rating is ${rt}.`, o); });
+      if (c.ov != null && c.derived != null && c.ov > c.derived + EPS) add('error', 5, `${n}: the MTPD set by hand (${fmt(c.ov)}) is longer than the ratings allow (${fmt(c.derived)}). The shorter value is used.`, o);
+      if (c.ov != null && !p.ovWhy.trim()) add('todo', 5, `${n}: give the reason for setting the MTPD by hand.`, { ...o, f: 'ovWhy' });
+      p.products.forEach(id => { const g = S.products.find(x => x.id === id), m = g && toH(g.max); if (m != null && c.settled && (c.mtpd == null || c.mtpd > m + EPS)) add('note', 5, `${n}: its MTPD (${c.mtpd == null ? 'not reached' : fmt(c.mtpd)}) is longer than management accepts for ${nm(g, 'product or service')} (${fmt(m)}). Check which is right.`, o); });
+      /* step 6 */
+      if (c.critical) {
+        if (c.rto == null) add('todo', 6, `${n}: set an RTO.`, { ...o, f: 'rto.v' });
+        if (!p.mbco.trim()) add('todo', 6, `${n}: describe the minimum level of operation (MBCO).`, { ...o, f: 'mbco' });
+        if (Number(p.mbcoPct) > 100) add('error', 6, `${n}: the minimum level is above 100%.`, o);
+        if (c.own) {
+          if (c.limit <= 0) add('error', 6, `${n}: response time${c.run ? ' and processing time use' : ' uses'} up the whole MTPD of ${fmt(c.mtpd)}. Recovery after the event cannot work, so the process needs to keep running through a disruption, or the response has to be faster.`, o);
+          else if (c.rto != null) {
+            if (c.rto > c.limit + EPS) add('error', 6, `${n}: the RTO (${fmt(c.rto)}) misses the MTPD. After response time${c.run ? ' and processing time' : ''}, at most ${fmt(c.limit)} is left.`, { ...o, f: 'rto.v' });
+            else if (c.rto > c.target + EPS) add('note', 6, `${n}: the RTO (${fmt(c.rto)}) leaves less than the ${S.crit.bufferPct || 0}% buffer.`, { ...o, f: 'rto.v' });
+          }
+        }
+        if (c.need && c.rto != null && c.rto > c.need.h + EPS) add('error', 7, `${n}: its RTO (${fmt(c.rto)}) is too long for ${nm(procById[c.need.pid], 'process')}, which needs it within ${fmt(c.need.h)}.`, o);
+        if (!p.uses.some(u => u.rid)) add('todo', 7, `${n}: list the resources it needs to run at the minimum level.`, o);
+      }
+      p.deps.forEach(d => { if (!d.pid) add('todo', 7, `${n}: a process dependency has no process selected.`, o); });
+      if (new Set(p.deps.map(d => d.pid).filter(Boolean)).size < p.deps.filter(d => d.pid).length) add('error', 7, `${n}: the same process is listed twice as a dependency.`, o);
+      p.uses.forEach(u => {
+        const r = resById[u.rid]; if (!r) { add('todo', 7, `${n}: a resource row has no resource selected.`, o); return; }
+        const rn = nm(r, 'resource'), ur = toH(u.rto);
+        if (c.critical && R[r.id].isData && toH(u.rpo) == null) add('todo', 7, `${n}: state how much data in ${rn} can be lost (RPO).`, o);
+        if (c.critical && ur != null && c.rto != null && ur > c.rto + EPS) add('note', 7, `${n}: ${rn} is needed after ${fmt(ur)}, later than the process RTO of ${fmt(c.rto)}. Check that the process can restart without it.`, o);
+      });
+      if (new Set(p.uses.map(u => u.rid).filter(Boolean)).size < p.uses.filter(u => u.rid).length) add('error', 7, `${n}: the same resource is listed twice.`, o);
+      if (loops.has(p.id)) add('note', 7, `${n}: part of a loop of processes that depend on each other. Record dependencies in one direction only.`, o);
+    });
+    S.res.forEach(r => {
+      const c = R[r.id], n = nm(r, 'resource'), o = { rid: r.id };
+      if (!r.name.trim()) add('todo', 7, 'Name every resource.', o);
+      if (!r.cat) add('todo', 7, `${n}: choose a category.`, { ...o, f: 'cat' });
+      if (!c.users.length) add('note', 7, `${n}: no process uses it.`, o);
+      if (c.crit.length && !r.alt) add('todo', 8, `${n}: say whether there is an alternative.`, { ...o, f: 'alt' });
+      if (c.crit.length && !r.basis) add('todo', 8, `${n}: say how its actual recovery time is known.`, { ...o, f: 'basis' });
+      if (r.basis && r.basis !== 'unknown' && toH(r.rta) == null) add('todo', 8, `${n}: enter its actual recovery time, or mark it unknown.`, { ...o, f: 'rta.v' });
+    });
+    const open = gaps.filter(g => !S.actions.some(a => a.key === g.key));
+    if (open.length) add('todo', 8, `${open.length} ${open.length === 1 ? 'gap has' : 'gaps have'} no action yet.`);
+    S.actions.forEach(a => { if (a.status !== 'Done' && (!a.owner.trim() || !a.due)) add('todo', 8, `Action "${a.title.trim() || 'untitled'}": give it an owner and a due date.`); });
+    const approved = !!S.sign.fp, stale = approved && S.sign.fp !== fingerprint(S);
+    if (!approved) add('todo', 9, 'Management has not approved the results.');
+    if (stale) add('todo', 9, 'The analysis has changed since it was approved. Record a new approval.');
+
+    const started = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => [0, s.org || s.lead || s.inScope, S.procs.length || S.products.length, S.products.length, S.procs.length, S.procs.some(p => P[p.id].rated), S.procs.some(p => P[p.id].rto != null), S.procs.some(p => p.uses.length || p.deps.length), S.actions.length || S.res.some(r => r.basis), approved][i]);
+    const steps = started.map((st, i) => { const f = F.filter(x => x.step === i); return f.some(x => x.sev === 'error') ? 'error' : !st ? 'new' : f.some(x => x.sev === 'todo') ? 'part' : 'done'; });
+    /* Later steps have nothing to be complete about until there are rated processes */
+    if (!S.procs.length) [5, 6, 7, 8].forEach(i => { steps[i] = 'new'; });
+    return { H, K, P, R, order, gaps, findings: F, steps, approved, stale, resp, procById, resById };
+  };
+
+  /* Carry over an answer set from the original one-page form. Its single 24+ hour rating has no place on a time scale, so it is kept as text. */
+  const fromV1 = d => {
+    const t = k => typeof d?.[k] === 'string' ? d[k].trim() : '';
+    const p = newProc(), W = { 1: 'Minimal', 2: 'Moderate', 3: 'Severe' };
+    p.name = t('processName'); p.dept = t('deptOwner'); p.desc = t('processDesc');
+    const rt = [['Financial', 'impactFinancial'], ['Operational', 'impactOperational'], ['Reputational', 'impactReputation'], ['Regulatory/Legal', 'impactRegulatory']].filter(([, k]) => W[d?.[k]]).map(([n, k]) => `${n}: ${W[d[k]]}`).join(', ');
+    const parse = x => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*(m|min|mins|minutes?|h|hrs?|hours?|d|days?)\.?\s*$/i.exec(x); return m ? dur(m[1].replace(',', '.'), m[2][0].toLowerCase()) : null; };
+    const rto = parse(t('rto')); if (rto) p.rto = rto;
+    p.why = ['Carried over from the earlier form, to be re-rated for each time horizon.', rt && `Ratings for an outage of 24+ hours: ${rt}.`, t('rto') && `RTO: ${t('rto')}.`, t('rpo') && `RPO: ${t('rpo')}.`, t('dependencies') && `Dependencies: ${t('dependencies')}`].filter(Boolean).join('\n');
+    return p;
+  };
+
+  /* Estimate the cumulative loss after h hours: a daily rate, plus a one-off amount once its deadline has passed. */
+  const lossAt = (p, h) => {
+    const n = x => Number(x) || 0;
+    const at = toH(p.cOnceAt) ?? 0;
+    return (n(p.cRev) * Math.min(100, n(p.cShare)) / 100 + n(p.cExtra)) * h / 24 + (n(p.cOnce) && h >= at - EPS ? n(p.cOnce) : 0);
+  };
+
+  /* If one resource or process fails at hour 0, when does each process stop? A dependent process can run on for its bridging time. */
+  const simulate = (S, C, kind, id, hours) => {
+    const stop = {}, from = {};
+    if (kind === 'r') S.procs.forEach(p => { if (p.uses.some(u => u.rid === id)) stop[p.id] = 0; }); else if (C.procById[id]) stop[id] = 0;
+    const open = new Set(Object.keys(stop));
+    while (open.size) {
+      const x = [...open].sort((a, b) => stop[a] - stop[b])[0]; open.delete(x);
+      S.procs.forEach(p => p.deps.filter(d => d.pid === x && p.id !== x).forEach(d => { const t = stop[x] + (toH(d.cover) ?? 0); if (stop[p.id] === undefined || t < stop[p.id] - EPS) { stop[p.id] = t; from[p.id] = x; open.add(p.id); } }));
+    }
+    const rows = Object.keys(stop).map(pid => {
+      const c = C.P[pid], down = hours - stop[pid], i = down > EPS ? C.H.findIndex(h => h.h >= down - EPS) : -1;
+      const beyond = down > EPS && i < 0, k = beyond ? C.H.length - 1 : i, l = k >= 0 ? C.procById[pid].loss[C.H[k].id] : undefined;
+      return { pid, stop: stop[pid], from: from[pid] || null, down: Math.max(0, down), level: k >= 0 ? c.worst[k] : 0, beyond, loss: down <= EPS ? 0 : l === undefined || l === '' ? null : Number(l), deadline: c.mtpd == null ? null : stop[pid] + c.mtpd, broken: c.mtpd != null && down >= c.mtpd - EPS };
+    });
+    return rows.sort((a, b) => (a.deadline ?? Infinity) - (b.deadline ?? Infinity) || a.stop - b.stop);
+  };
+
+  /* Common ways to close a gap, by kind of resource. General practice, for discussion with the resource owner. */
+  const OPTIONS = {
+    'People': ['Cross-train deputies', 'Document key tasks', 'Arrange agency or contractor cover', 'Suspend work that is not time-critical'],
+    'IT system': ['Standby system or second site', 'Faster restore from tested backups', 'Manual workaround until the system is back', 'Temporary use of another system'],
+    'Data and records': ['More frequent backups', 'Continuous replication', 'Offline or off-site copy', 'Re-entry from source documents'],
+    'Supplier or service': ['Second supplier under contract', 'Recovery times agreed in the contract', 'Stock to bridge the outage', 'Doing the work in-house for a time'],
+    'Site or workspace': ['Work from home', 'Another site of your own', 'Agreed space with a partner', 'Moving time-critical work first'],
+    'Equipment': ['Spare unit or parts', 'Rental or loan agreement', 'Maintenance contract with a response time', 'Outsourcing for a time'],
+    'Utility': ['Generator or battery supply', 'Second supply line', 'Moving to another site', 'Shutting down safely'],
+    'Other': ['A substitute', 'Stock or spares', 'A manual workaround', 'Accepting the risk, with a reason']
+  };
+
+  return { lossAt, simulate, OPTIONS, UNIT, RES_CATS, DATA_CATS, BASIS, uid, dur, toH, fmt, defaults, newProduct, newProc, newRes, newDep, newUse, newAction, normalise, fingerprint, calc, fromV1, horizonsOf };
+})();
+
+const isoDate = t => new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+/* ---------- Common processes, as a starting point for the register ---------- */
+const LIBRARY = [
+  ['Customers and sales', [['Order intake', 'Receives, checks and confirms customer orders.'], ['Customer service', 'Answers customers and resolves complaints.'], ['Quotes and contracts', 'Prepares offers and concludes contracts.'], ['Website and online shop', 'Keeps the public website and online sales available.'], ['Returns and refunds', 'Accepts returned goods and pays customers back.']]],
+  ['Operations', [['Production', 'Makes the goods or delivers the core service.'], ['Purchasing', 'Orders goods and services from suppliers.'], ['Goods receipt and storage', 'Accepts deliveries and keeps stock.'], ['Shipping', 'Packs orders and hands them to the carrier.'], ['Maintenance', 'Keeps plant and equipment in working order.'], ['Quality control', 'Checks products and releases them.']]],
+  ['Finance', [['Customer invoicing', 'Issues invoices and credit notes.'], ['Supplier payments', 'Checks and pays supplier invoices.'], ['Cash management', 'Monitors accounts and secures liquidity.'], ['Month-end closing', 'Closes the books and reports results.'], ['Tax and statutory filings', 'Prepares and submits returns on time.']]],
+  ['People', [['Payroll', 'Calculates pay and sends the payment file to the bank.'], ['Staff scheduling', 'Plans shifts and cover for absences.'], ['Recruitment', 'Finds and hires new staff.'], ['Occupational health and safety', 'Prevents and reports accidents at work.']]],
+  ['IT and data', [['IT service operation', 'Runs and restores shared systems.'], ['IT service desk', 'Takes and resolves requests and faults.'], ['Access management', 'Grants and withdraws access rights.'], ['Backup and restore', 'Backs up data and restores it when needed.'], ['Security monitoring and response', 'Detects and handles security incidents.']]],
+  ['Management and compliance', [['Internal and external communication', 'Informs staff, customers and the media.'], ['Regulatory and incident reporting', 'Meets legal reporting duties, including short deadlines.'], ['Privacy requests and breach handling', 'Answers requests and handles personal data breaches.'], ['Facility management', 'Keeps buildings safe, open and supplied.'], ['Legal services', 'Advises on contracts and disputes.']]]
+];
+
+/* ---------- Worked example: a fictional company with deliberate gaps ---------- */
+function exampleData() {
+  const S = BIA.defaults(), d = BIA.dur;
+  const soon = n => { const t = new Date(); t.setDate(t.getDate() + n); return isoDate(t); };
+  Object.assign(S.scope, {
+    org: 'Example Outfitters (fictional)', title: 'Business impact analysis, online and store sales', lead: 'Business continuity manager', sponsor: 'Chief operating officer', version: '1.0',
+    start: soon(-28), end: soon(0), nextReview: soon(365), method: 'Workshops', period: d(30, 'd'),
+    inScope: 'Online sales, order fulfilment, customer service and payroll at the head office and the central warehouse.', outScope: 'Individual stores. They are covered by a separate analysis.',
+    assumptions: 'Each outage starts at the worst time of the year for that process. Times are elapsed time, not working hours.'
+  });
+  S.crit.fin = ['25000', '250000', '2000000'];
+  S.products = [
+    { id: 'g_web', name: 'Online orders', owner: 'Head of e-commerce', customers: 'Consumers', max: d(1, 'd'), why: 'Main source of income. Customers switch to a competitor within a day.' },
+    { id: 'g_pay', name: 'Staff pay', owner: 'Head of HR', customers: 'Employees', max: d(3, 'd'), why: 'Pay dates are fixed in employment contracts.' }
+  ];
+  const HS = S.crit.horizons.map(h => h.id), KS = ['c_safety', 'c_ops', 'c_legal', 'c_rep', 'c_fin'];
+  const rate = rows => Object.fromEntries(KS.map((k, i) => [k, Object.fromEntries(HS.map((h, j) => [h, Number(rows[i][j])]))]));
+  const loss = a => Object.fromEntries(HS.map((h, j) => [h, String(a[j])]));
+  const proc = (id, o) => ({ ...BIA.newProc(), id, ...o });
+  const use = (id, rid, o = {}) => ({ ...BIA.newUse(), id, rid, ...o });
+  const staff = a => Object.fromEntries(HS.map((h, j) => [h, String(a[j])]));
+  S.procs = [
+    proc('p_order', { name: 'Order processing', dept: 'E-commerce', owner: 'Head of e-commerce', expert: 'Order desk lead', desc: 'Takes online orders, checks payment and releases them to the warehouse.', products: ['g_web'], outputs: 'Released orders, to the warehouse', location: 'Head office', peak: 'Last week of November', legal: '',
+      r: rate(['111111', '233444', '112233', '233344', '233344']), loss: loss([43333, 260000, 780000, 1820000, 3640000, 7800000]), cRev: '252000', cShare: '100', cExtra: '8000', inputs: 'Orders, from the web shop', volume: 'Continuous, about 1,200 orders a day',
+      why: 'About 1,200 orders a day at an average of 210 USD. Customers notice within an hour, and orders lost for a full day at peak are not made up later.',
+      rto: d(12, 'h'), mbcoPct: '60', mbco: 'Accept and release orders for items in stock. Gift wrapping, pre-orders and promotions are suspended.', workaround: 'Customer service takes orders by telephone and enters them later.',
+      deps: [{ id: 'd_1', pid: 'p_it', cover: d(), note: 'Needed to restore the web shop' }],
+      uses: [use('u_1', 'r_shop', { rpo: d(1, 'h') }), use('u_2', 'r_cust', { rpo: d(1, 'h') }), use('u_3', 'r_psp'), use('u_4', 'r_desk', { normal: '12', q: staff([3, 6, 8, 8, 10, 12]) })] }),
+    proc('p_ship', { name: 'Warehouse dispatch', dept: 'Logistics', owner: 'Head of logistics', expert: 'Shift supervisor', desc: 'Picks, packs and hands parcels to the carrier.', products: ['g_web'], outputs: 'Parcels, to the carrier', location: 'Central warehouse', peak: 'First two weeks of December',
+      r: rate(['111111', '123344', '111222', '112334', '112334']), loss: loss([0, 20000, 180000, 700000, 1900000, 5000000]),
+      why: 'Orders can wait a day without complaints. After three days the backlog needs weekend shifts and refunds begin.',
+      rto: d(2, 'd'), mbcoPct: '50', mbco: 'Ship orders in order of age with one carrier and one packing line.', workaround: 'Paper picking lists for up to 300 parcels a day.',
+      deps: [{ id: 'd_2', pid: 'p_order', cover: d(1, 'd'), note: 'Released orders on hand cover about one day' }],
+      uses: [use('u_5', 'r_wms', { rpo: d(4, 'h') }), use('u_6', 'r_site'), use('u_7', 'r_carrier'), use('u_8', 'r_pick', { normal: '30', q: staff([5, 10, 15, 20, 25, 30]) })] }),
+    proc('p_care', { name: 'Customer service', dept: 'Customer service', owner: 'Head of customer service', expert: 'Team leader', desc: 'Answers customers by telephone and email, handles returns.', products: ['g_web'], outputs: 'Answers and refunds, to customers', location: 'Head office', peak: 'Between Christmas and mid-January',
+      r: rate(['111111', '122333', '111222', '122334', '111223']), loss: loss([0, 3000, 12000, 40000, 110000, 300000]),
+      why: 'About 500 contacts a day. After a week the unanswered contacts become public complaints.',
+      rto: d(4, 'd'), mbcoPct: '40', mbco: 'Answer email within one day. A recorded message replaces the telephone line.', workaround: 'Recorded message and an email address.',
+      uses: [use('u_9', 'r_cust', { rpo: d(1, 'd') }), use('u_10', 'r_phone'), use('u_11', 'r_agents', { normal: '15', q: staff([0, 3, 6, 6, 8, 10]) })] }),
+    proc('p_payroll', { name: 'Payroll', dept: 'HR', owner: 'Head of HR', expert: 'Payroll specialist', desc: 'Calculates pay and sends the payment file to the bank.', products: ['g_pay'], inputs: 'Hours worked, from all departments', volume: 'Monthly, 240 payments', outputs: 'Payment file, to the bank', location: 'Head office', peak: 'Three days before the monthly pay date', legal: 'Pay is due on the last working day of the month.',
+      r: rate(['111111', '112233', '113333', '112333', '111112']), loss: loss([0, 0, 0, 5000, 15000, 40000]),
+      why: 'A late payment run breaches employment contracts. Measured from three days before the pay date.',
+      rto: d(1, 'd'), run: d(1, 'd'), mbcoPct: '100', mbco: 'Pay everyone their basic salary. Bonuses and corrections follow in the next run.', workaround: 'Repeat last month\'s payment file and correct it later.',
+      uses: [use('u_12', 'r_hr', { rpo: d(1, 'd') }), use('u_13', 'r_paystaff', { normal: '2', q: staff([1, 1, 1, 2, 2, 2]) })] }),
+    proc('p_it', { name: 'IT service operation', dept: 'IT', owner: 'Head of IT', expert: 'Operations lead', desc: 'Runs and restores shared systems for all departments.', products: [], outputs: 'Working systems, to all departments', location: 'Head office', peak: 'Same as order processing',
+      r: rate(['111111', '122222', '111222', '111222', '111122']), loss: {},
+      why: 'Internal service with little direct damage. It matters because order processing cannot be restored without it.',
+      rto: d(8, 'h'), mbcoPct: '30', mbco: 'Two administrators restore systems in the agreed order. Projects and routine requests are suspended.',
+      uses: [use('u_14', 'r_admin', { normal: '6', q: staff([2, 2, 3, 3, 4, 4]) })] }),
+    proc('p_news', { name: 'Marketing newsletter', dept: 'Marketing', owner: 'Head of marketing', expert: '', desc: 'Weekly email to subscribed customers.', products: [], outputs: 'Newsletter, to subscribers', location: 'Head office', peak: 'November',
+      r: rate(['111111', '111112', '111111', '111111', '111122']), loss: loss([0, 0, 2000, 6000, 26000, 60000]), why: 'Sales move to other channels. Nothing is lost for good.' })
+  ];
+  const res = (id, name, cat, owner, alt, altDesc, rta, basis, testDate, evidence, backup = d()) => ({ ...BIA.newRes(), id, name, cat, owner, alt, altDesc, rta, basis, testDate, evidence, backup });
+  S.res = [
+    res('r_shop', 'Web shop platform', 'IT system', 'Head of IT', 'yes', 'Second hosting region', d(6, 'h'), 'tested', soon(-90), 'Failover test report', d(15, 'm')),
+    res('r_cust', 'Customer and order data', 'Data and records', 'Head of IT', 'yes', 'Off-site backup copy', d(8, 'h'), 'tested', soon(-90), 'Restore test report', d(4, 'h')),
+    res('r_psp', 'Payment service provider', 'Supplier or service', 'Head of finance', 'no', '', d(4, 'h'), 'contract', '', 'Service agreement, section on availability'),
+    res('r_desk', 'Order desk staff', 'People', 'Head of e-commerce', 'yes', 'Trained staff in customer service', d(4, 'h'), 'estimate', '', 'Estimate by the order desk lead'),
+    res('r_wms', 'Warehouse management system', 'IT system', 'Head of IT', 'no', '', d(3, 'd'), 'estimate', '', 'Estimate by the operations lead', d(1, 'd')),
+    res('r_site', 'Central warehouse', 'Site or workspace', 'Head of logistics', 'no', '', d(), 'unknown', '', ''),
+    res('r_carrier', 'Parcel carrier', 'Supplier or service', 'Head of logistics', 'yes', 'Second carrier under a framework contract', d(1, 'd'), 'contract', '', 'Framework contract'),
+    res('r_pick', 'Warehouse staff', 'People', 'Head of logistics', 'yes', 'Staffing agency', d(1, 'd'), 'estimate', '', 'Estimate by the shift supervisor'),
+    res('r_phone', 'Telephone system', 'IT system', 'Head of IT', 'yes', 'Mobile phones', d(4, 'h'), 'tested', soon(-200), 'Functional test', d(1, 'd')),
+    res('r_agents', 'Customer service staff', 'People', 'Head of customer service', 'yes', 'Working from home', d(1, 'd'), 'tested', soon(-200), 'Home working exercise'),
+    res('r_hr', 'Payroll system', 'IT system', 'Head of HR', 'yes', 'Payroll bureau', d(12, 'h'), 'estimate', '', 'Estimate by the supplier', d(1, 'd')),
+    res('r_paystaff', 'Payroll specialists', 'People', 'Head of HR', 'no', '', d(1, 'd'), 'estimate', '', 'Estimate by the head of HR'),
+    res('r_admin', 'System administrators', 'People', 'Head of IT', 'yes', 'On-call contract with the IT supplier', d(2, 'h'), 'tested', soon(-90), 'Failover test report')
+  ];
+  S.procs.find(p => p.id === 'p_care').uses[1].rpo = d(7, 'd');
+  Object.assign(S.res.find(r => r.id === 'r_wms'), { strategy: 'Restore from a tested backup within one day. Until then, use paper picking lists.', contact: 'IT operations on-call' });
+  S.actions = [
+    { id: 'a_1', title: 'Back up or replicate customer and order data at least every hour', owner: 'Head of IT', due: soon(60), pri: 'High', status: 'In progress', key: 'rpo:r_cust' },
+    { id: 'a_2', title: 'Agree a second warehouse location or accept the risk', owner: 'Head of logistics', due: soon(120), pri: 'High', status: 'Open', key: 'spof:r_site' }
+  ];
+  return S;
+}
+
+/* ---------- Office files, written without any library ---------- */
+const OFFICE = (() => {
+  const enc = new TextEncoder();
+  /* XML allows no control characters except tab and line breaks */
+  const x = v => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const TABLE = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc = b => { let c = 0xffffffff; for (const v of b) c = TABLE[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  /* A ZIP archive with stored (uncompressed) entries */
+  const zip = files => {
+    const parts = [], dir = []; let at = 0;
+    const now = new Date(), t = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, d = (now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
+    for (const [name, text] of files) {
+      const n = enc.encode(name), b = enc.encode(text), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46)), sum = crc(b);
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, t, true); h.setUint16(12, d, true); h.setUint32(14, sum, true); h.setUint32(18, b.length, true); h.setUint32(22, b.length, true); h.setUint16(26, n.length, true);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, t, true); c.setUint16(14, d, true); c.setUint32(16, sum, true); c.setUint32(20, b.length, true); c.setUint32(24, b.length, true); c.setUint16(28, n.length, true); c.setUint32(42, at, true);
+      parts.push(new Uint8Array(h.buffer), n, b); dir.push(new Uint8Array(c.buffer), n); at += 30 + n.length + b.length;
+    }
+    const size = dir.reduce((s, p) => s + p.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+    return new Blob([...parts, ...dir, new Uint8Array(e.buffer)]);
+  };
+  const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const core = title => HEAD + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${x(title)}</dc:title><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0, 19)}Z</dcterms:created></cp:coreProperties>`;
+  const rel = (id, type, target) => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"/>`;
+  const RELS = '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  const root = main => HEAD + RELS + rel('rId1', 'officeDocument', main) + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
+  const types = list => HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' + list.map(([p, t]) => `<Override PartName="${p}" ContentType="application/vnd.openxmlformats-officedocument.${t}+xml"/>`).join('') + '</Types>';
+  const LEVEL = ['', 'FFF1E8', 'FDC9A4', 'C2410C', '6B210C'];
+
+  /* Excel. A sheet is {name, widths, rows}; a cell is a string, a number, or {v, s} with s = head | title | l1..l4 | bad | todo | ok. */
+  const STYLE = { '': 0, head: 1, title: 2, l1: 3, l2: 4, l3: 5, l4: 6, bad: 7, todo: 8, ok: 9 };
+  const col = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+  const xlsx = (title, sheets) => {
+    const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    const cell = (c, r, i) => { const o = c && typeof c === 'object' ? c : { v: c }, ref = col(i) + r, s = STYLE[o.s || ''] || 0; if (o.v === '' || o.v == null) return `<c r="${ref}" s="${s}"/>`;
+      return typeof o.v === 'number' ? `<c r="${ref}" s="${s}"><v>${o.v}</v></c>` : `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${x(String(o.v).slice(0, 32000))}</t></is></c>`; };
+    const sheet = h => { const hd = h.rows.findIndex(r => r[0]?.s === 'head'), w = hd >= 0 ? h.rows[hd].length : 0;
+      return HEAD + `<worksheet ${S}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0">${hd >= 0 && h.freeze !== false ? `<pane ySplit="${hd + 1}" topLeftCell="A${hd + 2}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews><cols>${h.widths.map((n, i) => `<col min="${i + 1}" max="${i + 1}" width="${n}" customWidth="1"/>`).join('')}</cols><sheetData>${h.rows.map((r, i) => r.length ? `<row r="${i + 1}">${r.map((c, j) => cell(c, i + 1, j)).join('')}</row>` : '').join('')}</sheetData>${hd >= 0 && h.freeze !== false && h.rows.length > hd + 1 ? `<autoFilter ref="A${hd + 1}:${col(w - 1)}${h.rows.length}"/>` : ''}<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`; };
+    const fill = c => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`;
+    const font = (c, b, z = 10) => `<font>${b ? '<b/>' : ''}<sz val="${z}"/><color rgb="FF${c}"/><name val="Calibri"/><family val="2"/></font>`;
+    const xf = (f, l, b, al) => `<xf numFmtId="0" fontId="${f}" fillId="${l}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"${al ? ` horizontal="${al}"` : ''}/></xf>`;
+    const styles = HEAD + `<styleSheet ${S}><fonts count="7">${font('1E293B')}${font('FFFFFF', 1)}${font('1E293B', 1, 16)}${font('1E293B', 1)}${font('B91C1C', 1)}${font('92400E', 1)}${font('15803D', 1)}</fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill('1E293B')}${LEVEL.slice(1).map(fill).join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10">${xf(0, 0, 1)}${xf(1, 2, 0)}<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>${xf(3, 3, 1, 'center')}${xf(3, 4, 1, 'center')}${xf(1, 5, 1, 'center')}${xf(1, 6, 1, 'center')}${xf(4, 0, 1)}${xf(5, 0, 1)}${xf(6, 0, 1)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    const fdef = sheets.map((h, i) => { const hd = h.rows.findIndex(r => r[0]?.s === 'head'); return hd >= 0 && h.freeze !== false && h.rows.length > hd + 1 ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${x(h.name)}'!$A$${hd + 1}:$${col(h.rows[hd].length - 1)}$${h.rows.length}</definedName>` : ''; }).join('');
+    return zip([
+      ['[Content_Types].xml', types([['/xl/workbook.xml', 'spreadsheetml.sheet.main'], ['/xl/styles.xml', 'spreadsheetml.styles'], ...sheets.map((_, i) => [`/xl/worksheets/sheet${i + 1}.xml`, 'spreadsheetml.worksheet'])])],
+      ['_rels/.rels', root('xl/workbook.xml')], ['docProps/core.xml', core(title)],
+      ['xl/workbook.xml', HEAD + `<workbook ${S} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((h, i) => `<sheet name="${x(h.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${fdef ? `<definedNames>${fdef}</definedNames>` : ''}</workbook>`],
+      ['xl/_rels/workbook.xml.rels', HEAD + RELS + sheets.map((_, i) => rel(`rId${i + 1}`, 'worksheet', `worksheets/sheet${i + 1}.xml`)).join('') + rel(`rId${sheets.length + 1}`, 'styles', 'styles.xml') + '</Relationships>'],
+      ['xl/styles.xml', styles], ...sheets.map((h, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet(h)])
+    ]);
+  };
+
+  /* Word. Converts the report that is shown on screen, so both always say the same. */
+  const docx = (title, el) => {
+    const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"', WIDTH = 10080;
+    const run = (t, o) => t ? `<w:r>${o.b || o.color || o.sz ? `<w:rPr>${o.b ? '<w:b/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ''}</w:rPr>` : ''}${t.split('\n').map((l, i) => `${i ? '<w:br/>' : ''}<w:t xml:space="preserve">${x(l)}</w:t>`).join('')}</w:r>` : '';
+    const inline = (n, o = {}) => [...n.childNodes].map(c => {
+      if (c.nodeType === 3) return run(o.pre ? c.data : c.data.replace(/\s+/g, ' '), o);
+      if (c.nodeType !== 1 || c.matches('svg, .nodocx')) return '';
+      if (c.tagName === 'BR') return '<w:r><w:br/></w:r>';
+      const k = c.classList, p = { ...o };
+      if (c.matches('b, strong, th')) p.b = true;
+      if (k.contains('tag')) { p.b = true; p.color = k.contains('bad') ? 'B91C1C' : k.contains('todo') ? '92400E' : k.contains('ok') ? '15803D' : '526175'; }
+      if (k.contains('hint')) p.color = '526175';
+      if (c.matches('.legend i')) return run(c.textContent + ' ', { ...p, b: true });
+      return inline(c, p) + (k.contains('tag') || c.matches('.legend > span') ? run('   ', {}) : '');
+    }).join('');
+    const para = (body, o = {}) => `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ''}${o.keep ? '<w:keepNext/>' : ''}${o.num ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : ''}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}</w:pPr>${body}</w:p>`;
+    const table = t => {
+      const rows = [...t.rows], n = Math.max(...rows.map(r => r.cells.length)), kv = t.classList.contains('kv');
+      /* Each column gets at least its longest word, so that words are not split. The rest is shared by text length. */
+      const sz = n > 8 ? 15 : 18, ch = sz * 6.1, keep = !!t.closest('.keep');
+      const cols = Array.from({ length: n }, (_, i) => rows.map(r => r.cells[i]).filter(Boolean)), len = c => c.textContent.trim().length;
+      const word = c => c.matches('td.n, td.nw, .lv') || c.querySelector('.tag') ? len(c) : Math.max(0, ...c.innerHTML.replace(/<[^>]+>/g, ' ').split(/[\s-]+/).map(q => q.length));
+      let low = cols.map(l => Math.max(3, ...l.map(word)) * ch + 170), used = low.reduce((q, v) => q + v, 0); if (used > WIDTH) { low = low.map(v => v * WIDTH / used); used = WIDTH; }
+      const more = cols.map((l, i) => Math.max(0, Math.min(60, Math.max(...l.map(len))) * ch + 170 - low[i])), extra = more.reduce((q, v) => q + v, 0) || 1, spare = WIDTH - used;
+      const w = kv ? [2300, WIDTH - 2300] : !t.tHead && n === 3 ? [WIDTH - 2 * Math.floor(WIDTH * .3), Math.floor(WIDTH * .3), Math.floor(WIDTH * .3)] : low.map((v, i) => Math.floor(v + spare * more[i] / extra));
+      const cells = r => [...r.cells].map((c, i) => { const lv = /\bv([1-4])\b/.exec(c.className)?.[1], head = r.parentNode.tagName === 'THEAD', num = c.matches('.n, .c, .lv');
+        return `<w:tc><w:tcPr><w:tcW w:w="${w[i]}" w:type="dxa"/>${lv || head ? `<w:shd w:val="clear" w:color="auto" w:fill="${head ? '1E293B' : LEVEL[lv]}"/>` : ''}</w:tcPr>${para(inline(c, { sz, b: head || !!lv || c.tagName === 'TH', color: head || lv > 2 ? 'FFFFFF' : '', pre: c.classList.contains('pre') }), { style: 'Cell', keep: keep && r !== rows.at(-1), jc: num ? (c.matches('.lv, .c') ? 'center' : 'right') : '' })}</w:tc>`; }).join('');
+      return `<w:tbl><w:tblPr><w:tblW w:w="${WIDTH}" w:type="dxa"/><w:tblBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${w.map(v => `<w:gridCol w:w="${v}"/>`).join('')}</w:tblGrid>${rows.map(r => `<w:tr><w:trPr><w:cantSplit/>${r.parentNode.tagName === 'THEAD' ? '<w:tblHeader/>' : ''}</w:trPr>${cells(r)}</w:tr>`).join('')}</w:tbl>${para('', { style: 'Gap' })}`;
+    };
+    const walk = n => [...n.children].map(c => {
+      if (c.matches('svg, .nodocx')) return '';
+      if (c.matches('.rtitle')) return para(inline(c), { style: 'Title' });
+      if (/^H[2-4]$/.test(c.tagName)) return para(inline(c), { style: 'Heading' + (c.tagName[1] - 1) });
+      if (c.tagName === 'TABLE') return c.rows.length ? table(c) : '';
+      if (c.tagName === 'UL' || c.tagName === 'OL') return [...c.children].map(l => para(inline(l), { num: 1 })).join('');
+      if (c.tagName === 'P' || c.matches('.legend')) return para(inline(c), { keep: c.matches('.legend, h3 + p') });
+      return walk(c);
+    }).join('');
+    const st = (id, name, ppr, rpr, extra = '') => `<w:style w:type="paragraph" ${extra} w:styleId="${id}"><w:name w:val="${name}"/>${id === 'Normal' ? '' : '<w:basedOn w:val="Normal"/>'}<w:qFormat/><w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
+    const hd = (i, z, before) => st('Heading' + i, 'heading ' + i, `<w:keepNext/><w:spacing w:before="${before}" w:after="80"/><w:outlineLvl w:val="${i - 1}"/>`, `<w:b/><w:color w:val="1E293B"/><w:sz w:val="${z}"/>`);
+    const field = f => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${f} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+    return zip([
+      ['[Content_Types].xml', types([['/word/document.xml', 'wordprocessingml.document.main'], ['/word/styles.xml', 'wordprocessingml.styles'], ['/word/numbering.xml', 'wordprocessingml.numbering'], ['/word/footer1.xml', 'wordprocessingml.footer']])],
+      ['_rels/.rels', root('word/document.xml')], ['docProps/core.xml', core(title)],
+      ['word/_rels/document.xml.rels', HEAD + RELS + rel('rId1', 'styles', 'styles.xml') + rel('rId2', 'numbering', 'numbering.xml') + rel('rId3', 'footer', 'footer1.xml') + '</Relationships>'],
+      ['word/styles.xml', HEAD + `<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="21"/><w:lang w:val="en-CA"/></w:rPr></w:rPrDefault></w:docDefaults>${st('Normal', 'Normal', '<w:spacing w:after="100"/>', '<w:color w:val="334155"/>', 'w:default="1"')}${st('Title', 'Title', '<w:spacing w:after="60"/>', '<w:b/><w:color w:val="1E293B"/><w:sz w:val="44"/>')}${hd(1, 30, 320)}${hd(2, 24, 240)}${hd(3, 22, 160)}${st('Cell', 'Table text', '<w:spacing w:before="30" w:after="30"/>', '')}${st('Gap', 'Table gap', '<w:spacing w:after="0" w:line="120" w:lineRule="exact"/>', '<w:sz w:val="8"/>')}</w:styles>`],
+      ['word/numbering.xml', HEAD + `<w:numbering ${W}><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="240"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`],
+      ['word/footer1.xml', HEAD + `<w:ftr ${W}><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:t xml:space="preserve">${x(title)}, page </w:t></w:r>${field('PAGE')}<w:r><w:t xml:space="preserve"> of </w:t></w:r>${field('NUMPAGES')}</w:p></w:ftr>`],
+      ['word/document.xml', HEAD + `<w:document ${W}><w:body>${walk(el)}<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="600" w:footer="600" w:gutter="0"/></w:sectPr></w:body></w:document>`]
+    ]);
+  };
+  return { zip, xlsx, docx };
+})();
+
+/* ---------- "What is a BIA?" guide. Fixed text; the example figures match the worked example. ---------- */
+const GUIDE = (() => {
+  const row = (cells, first = true) => `<tr>${cells.map((c, i) => i === 0 && first ? `<th scope="row">${c}</th>` : `<td>${c}</td>`).join('')}</tr>`;
+  const table = (head, rows) => `<div class="scroll"><table class="gt"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => row(r)).join('')}</tbody></table></div>`;
+  const list = l => `<ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  const defs = l => `<dl class="qa">${l.map(([q, a]) => `<dt>${q}</dt><dd>${a}</dd>`).join('')}</dl>`;
+
+  /* One outage of order processing. Schematic, not to scale. */
+  const span = (x1, x2, y, cls, a, b) => `<path d="M${x1} ${y - 5}V${y + 5}M${x1} ${y}H${x2}M${x2} ${y - 5}V${y + 5}" class="${cls}" fill="none" stroke-width="2"/><text x="${(x1 + x2) / 2}" y="${y + 20}" text-anchor="middle" class="s-b">${a}</text><text x="${(x1 + x2) / 2}" y="${y + 37}" text-anchor="middle">${b}</text>`;
+  const figure = `<div class="scroll"><svg class="curve" viewBox="0 0 720 330" role="img" aria-label="Timeline of one outage of order processing. The last usable data is up to 1 hour old. The outage is declared after 1 hour. The process runs at its minimum level 12 hours after that. The MTPD is reached 24 hours after the outage began.">
+    <text x="8" y="42">Normal</text><text x="8" y="92">Minimum</text><text x="8" y="142">Stopped</text>
+    <line x1="80" x2="712" y1="38" y2="38" class="s-grid"/><line x1="80" x2="712" y1="88" y2="88" class="s-grid"/><line x1="80" x2="712" y1="138" y2="138" class="s-grid"/>
+    <path d="M80 38H210V138H480V88H670L700 38H712" fill="none" class="s-line" stroke-width="3" stroke-linejoin="round"/>
+    <line x1="620" x2="620" y1="24" y2="262" class="s-lim" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="214" y="22">Outage begins</text><text x="484" y="80">Running again</text><text x="612" y="22" text-anchor="end">Damage unacceptable</text>
+    ${span(100, 210, 170, 's-line', 'RPO', '1 hour of data')}${span(210, 330, 170, 's-line', 'Detect, declare', '1 hour')}${span(330, 480, 170, 's-line', 'RTO', '12 hours')}${span(480, 620, 170, 's-line', 'Margin', '11 hours')}
+    ${span(210, 620, 250, 's-lim', 'MTPD', '24 hours')}
+    <text x="360" y="322" text-anchor="middle">Schematic, not to scale</text></svg></div>`;
+
+  /* [id, title, content] */
+  const PARTS = [
+    ['short', 'The short answer', `
+      <p>A business impact analysis (BIA) works out <strong>what happens to an organisation when its work stops, and how quickly that becomes unacceptable</strong>. From that it sets which work must be restored first, how fast, and what is needed to do it.</p>
+      <p>NIST defines it as the "process of analyzing operational functions and the effect that a disruption might have on them".</p>
+      <p>A BIA answers five questions:</p>
+      <ol><li>What do we do, and who depends on it?</li><li>If it stops, how bad is the damage after an hour, a day, a week?</li><li>When does the damage become unacceptable?</li><li>What is the least we must keep running, and how soon?</li><li>Which people, systems, data, suppliers and places does that take?</li></ol>
+      <p>It looks at <strong>consequences, not causes</strong>. Whether a process stops because of a fire, a flood or a failed system makes no difference to a BIA. It assumes the process has stopped completely and asks what follows.</p>`],
+    ['why', 'Why organisations do one', `
+      <p>Almost every team believes its own work is urgent. Without a BIA, recovery order is decided by whoever argues hardest, in the middle of a crisis. A BIA settles it beforehand, on one scale.</p>
+      ${list(['<strong>Recovery order.</strong> You know what to restore first, and what can wait.', '<strong>Spending in proportion.</strong> You can compare the cost of an outage with the cost of preventing or shortening it.', '<strong>Requirements for plans.</strong> Continuity and IT recovery plans need target times. The BIA supplies them.', '<strong>Hidden dependencies.</strong> A quiet internal service can turn out to hold up everything else.', '<strong>Faster decisions.</strong> In a real incident you can tell early whether it needs to be escalated.'])}
+      <h4>Is it mandatory?</h4>
+      <p>That depends on your sector and country. Three examples:</p>
+      ${list(['<strong>ISO 22301</strong>, the standard for business continuity management systems, includes a BIA. You need one to be certified.', '<strong>European Union, financial sector:</strong> Article 11(5) of the Digital Operational Resilience Act (DORA) says financial entities "shall conduct a business impact analysis (BIA) of their exposures to severe business disruptions".', '<strong>Canada, federal departments:</strong> Appendix D of the Directive on Security Management calls for business continuity requirements based on an analysis of the impact of disruption.'])}
+      <p>Check the rules, contracts and insurance terms that apply to you.</p>`],
+    ['impact', 'What counts as impact', `
+      <p>Money is only one kind of damage. A process can cost little to lose and still be urgent, because someone could be hurt or a law broken.</p>
+      ${table(['Kind of impact', 'What to look for'], [['Health and safety', 'Could anyone be hurt, or go without care or protection?'], ['Operations', 'What else stops? How large is the backlog, and can it be cleared?'], ['Legal, regulatory and contractual', 'Which deadlines are missed? Are there fines or penalties?'], ['Reputation', 'Do customers, partners or the public lose trust? Do they leave?'], ['Financial', 'Lost or delayed income, overtime, rental, express freight, penalties']])}
+      <h4>Time changes everything</h4>
+      <p>The same outage can be trivial after an hour and ruinous after a week. That is why a BIA rates each process at several outage lengths. The rating can stay level or rise. It cannot fall, because damage that has happened does not undo itself.</p>
+      <p>The date matters too. Payroll can stop for a few days early in the month with little harm. Three days before payday it cannot. A BIA assumes the worst realistic moment.</p>`],
+    ['measures', 'The five measures', `
+      <p>These abbreviations carry most of a BIA. The figures come from the worked example below.</p>
+      ${table(['Measure', 'The question it answers', 'Example'], [
+        ['MTPD<br><span class="hint">Maximum tolerable period of disruption</span>', 'How long can this be down before the damage is unacceptable?', '1 day'],
+        ['RTO<br><span class="hint">Recovery time objective</span>', 'How soon must it be running again?', '12 hours'],
+        ['MBCO<br><span class="hint">Minimum business continuity objective</span>', 'How much of it is enough for now?', '60% of normal, only items in stock'],
+        ['RPO<br><span class="hint">Recovery point objective</span>', 'How old may the recovered data be?', '1 hour'],
+        ['RTA<br><span class="hint">Recovery time actual</span>', 'How long does recovery really take today?', '8 hours for the order data, shown by a restore test']])}
+      ${figure}
+      ${list(['<strong>MTPD is a limit, RTO is a target.</strong> The RTO has to be shorter, because time passes before anyone notices and declares a disruption.', '<strong>RTO is about time, RPO is about data.</strong> One does not follow from the other. A process can wait two days and still not afford to lose an hour of entries.', '<strong>RTO is what you need, RTA is what you have.</strong> If the RTA is longer, you have a gap.'])}
+      <p class="hint">Terms vary. NIST uses maximum tolerable downtime (MTD), and Canada\'s directive uses maximum allowable downtime. This tool counts the RTO from the moment a disruption is declared, as BSI 200-4 does. Others count from the start of the outage, so agree on one meaning.</p>`],
+    ['example', 'A worked example', `
+      <p>A fictional online shop looks at <strong>order processing</strong>: taking orders, checking payment and releasing them to the warehouse. It takes about 1,200 orders a day.</p>
+      <ol class="steps"><li><strong>Rate the damage over time.</strong> The shop uses a scale from 1, low, to 4, very high. Management has decided that 3 is unacceptable. The worst rating at each outage length is:
+        <div class="scroll"><table class="matrix gm"><thead><tr><th scope="col">Outage of up to</th><th scope="col">4 h</th><th scope="col">1 d</th><th scope="col">3 d</th><th scope="col">7 d</th><th scope="col">14 d</th><th scope="col">30 d</th></tr></thead><tbody><tr><th scope="row">Worst impact</th><td class="lv v2">2</td><td class="lv v3">3</td><td class="lv v3">3</td><td class="lv v4">4</td><td class="lv v4">4</td><td class="lv v4">4</td></tr></tbody></table></div></li>
+      <li><strong>Read off the limit.</strong> The rating first reaches 3 at one day. The <strong>MTPD is 1 day</strong>.</li>
+      <li><strong>Set the target.</strong> It takes 1 hour to notice and declare a disruption, so 23 hours remain. With a buffer of 10% of the MTPD, the tool suggests 20 hours 30 minutes. The shop chooses an <strong>RTO of 12 hours</strong> to be safer.</li>
+      <li><strong>Define "good enough".</strong> At first, only orders for items in stock are accepted. Gift wrapping and promotions wait.</li>
+      <li><strong>List what it needs.</strong> The web shop, order data, a payment provider, three staff in the first hours, and IT service operation. IT did little direct damage in its own ratings, but it becomes time-critical because order processing cannot restart without it.</li>
+      <li><strong>Compare with reality.</strong> Order data can be restored in 8 hours, so the RTO is met. But it is backed up only every 4 hours, and no more than 1 hour may be lost. That is a <strong>gap</strong>.</li>
+      <li><strong>Act.</strong> The head of IT gets an action with a due date: back up or replicate the data at least every hour.</li></ol>
+      <p>Seven short steps turned "orders are important" into a limit, a target, a list of needs and one concrete task.</p>`],
+    ['how', 'How a BIA is carried out', '{{steps}}'],
+    ['who', 'Who takes part', `
+      ${table(['Role', 'What they do'], [['Management sponsor', 'Decides what counts as unacceptable, gives people time to take part, approves the result'], ['BIA lead', 'Prepares the scale, runs the workshops, checks that answers are complete and comparable'], ['Process owners', 'Are accountable for the ratings and targets of their process'], ['Process experts', 'Know the daily work, the workarounds and the peaks'], ['Resource owners, such as IT, facilities and purchasing', 'State what recovery can really be achieved today']])}
+      <p>Information is collected in workshops, in interviews or with questionnaires. BSI 200-4 recommends workshops for a first BIA, because questions can be settled on the spot.</p>`],
+    ['result', 'What you get, and what comes next', `
+      <p>A finished BIA gives you:</p>
+      ${list(['a list of time-critical processes, with the reason for each', 'a recovery order with target times', 'a list of the resources those processes need, and which of them have no alternative', 'gaps between what is needed and what can be achieved today', 'actions with owners and dates, and a decision by management'])}
+      <p>It is a starting point, not a plan. What follows builds on it:</p>
+      <ol><li><strong>Risk assessment:</strong> what could stop these processes, and how likely is it?</li><li><strong>Strategies and solutions:</strong> a second site, a standby system, another supplier, or a decision to accept the risk.</li><li><strong>Plans:</strong> who does what during a disruption.</li><li><strong>Exercises and tests:</strong> proof that the target times can be met.</li></ol>`],
+    ['not', 'What a BIA is not', `
+      ${table(['Document', 'Its main question', 'Relation to the BIA'], [
+        ['Business impact analysis', 'What does an outage do to us, and when is it too much?', 'This is the BIA'],
+        ['Risk assessment', 'What could go wrong, how likely is it, and how bad?', 'Looks at causes. In BSI 200-4 it follows the BIA and examines what the BIA found to be time-critical. Some organisations do it first.'],
+        ['Business continuity plan', 'How do we keep working during a disruption?', 'Uses the recovery order, minimum levels and workarounds'],
+        ['Disaster recovery plan', 'How do we restore IT systems and data?', 'Uses the RTO and RPO of each system']])}`],
+    ['mistakes', 'Common mistakes', `
+      ${defs([
+        ['Everything is critical', 'If every process is top priority, none is. Agree on the scale first, and ask for a reason with every high rating.'],
+        ['Confusing "important" with "urgent"', 'Strategic planning is important, yet it can usually wait a month. A BIA measures urgency.'],
+        ['Averaging or adding up ratings', 'One severe effect disappears among several mild ones. The worst category decides.'],
+        ['Choosing the RTO that IT can already deliver', 'The need comes first. Compare it with reality afterwards, or the gap stays hidden.'],
+        ['Assuming workarounds work', 'Paper forms help for a day, perhaps, not for a month. Write down how long a workaround lasts, and try it.'],
+        ['Forgetting suppliers and internal services', 'A process is only as recoverable as the things it needs.'],
+        ['Doing it once', 'A BIA describes the organisation on the day it was made.']])}`],
+    ['faq', 'Common questions', `
+      ${defs([
+        ['How often should it be repeated?', 'At planned intervals and after significant change, such as a new system, site, supplier or product. BSI 200-4 gives yearly as an example.'],
+        ['Is it only for large organisations?', 'No. A small one can start with the few processes that would hurt most within a week, and add the rest later. BSI 200-4 describes a quick first filter that finds the most urgent areas.'],
+        ['Is it only about IT?', 'No. IT is one resource among several. People, buildings, equipment and suppliers matter just as much.'],
+        ['Do the loss figures have to be exact?', 'No. A realistic range is enough to place a process on the scale. Write down the assumptions, so that others can check them.'],
+        ['What if people disagree on a rating?', 'Ask each for the event behind the number: which deadline, which customer, which law. If they still disagree, the management sponsor decides.'],
+        ['What if a process never becomes unacceptable?', 'Then it is not time-critical, which is a useful result. It can wait while others recover, unless a time-critical process depends on it.']])}`],
+    ['sources', 'Sources', `
+      <p>The advice on common mistakes, disagreements and loss figures is general practice. The rest was checked against these sources:</p>
+      <ul><li><a href="https://csrc.nist.gov/glossary/term/business_impact_analysis" rel="noreferrer">NIST glossary, business impact analysis</a>, for the definition</li>
+      <li><a href="https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/BSI_Standards/standard_200_4.pdf?__blob=publicationFile&amp;v=8" rel="noreferrer">BSI Standard 200-4</a> (German), chapters 7 to 9, for method, measures and the link to risk assessment</li>
+      <li><a href="https://www.ready.gov/business/planning/impact-analysis" rel="noreferrer">Ready.gov, Business Impact Analysis</a>, for kinds of loss, timing and cost comparison</li>
+      <li><a href="https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32022R2554" rel="noreferrer">Regulation (EU) 2022/2554 (DORA)</a>, Article 11(5)</li>
+      <li><a href="https://www.tbs-sct.canada.ca/pol/doc-eng.aspx?id=32611" rel="noreferrer">Government of Canada, Directive on Security Management</a>, Appendix D</li>
+      <li>ISO 22301 and ISO/TS 22317, from previews and published summaries only, because the full texts are sold</li></ul>`]
+  ];
+  return { PARTS, table };
+})();
+
+/* ---------- Page: rendering, saving, import and export ---------- */
+(() => {
+  const { uid, dur, toH, fmt } = BIA;
+  const KEY = 'bia_tool_v2', OLD = 'bia_data', PREF = 'bia_tool_prefs';
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+  let S = BIA.defaults(), C, view = 'home', pid = '', paused = false, seq = 0, sim = { k: '', h: '' }, scope = 'full';
+  let prefs = { theme: 'auto', guide: true, quick: false };
+  try { const p = JSON.parse(localStorage.getItem(PREF)); if (p) prefs = { theme: ['auto', 'light', 'dark'].includes(p.theme) ? p.theme : 'auto', guide: p.guide !== false, quick: p.quick === true }; } catch { /* use the defaults */ }
+  const keep = () => { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch { /* not essential */ } };
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const theme = () => { document.documentElement.dataset.theme = prefs.theme === 'auto' ? dark.matches ? 'dark' : 'light' : prefs.theme; };
+  theme(); dark.addEventListener('change', theme);
+
+  /* ----- The steps ----- */
+  const STEPS = [
+    null,
+    { t: 'Scope and ownership', s: 'What is analysed, by whom', why: 'Fix the boundaries first. Everything outside them is left out on purpose, not by accident.',
+      do: ['Name the parts of the organisation, sites and services that are in scope, and those that are not.', 'Name one person to lead the BIA and one member of management to sponsor it.', 'Choose how to collect information. BSI 200-4 recommends workshops for a first BIA, because questions are answered on the spot.', 'Write down the assumptions everyone should use.'],
+      who: 'BIA lead and sponsor', out: 'An agreed scope and plan', src: 'ISO/TS 22317 clauses 4 and 5.2. BSI 200-4 sections 3.2.3 and 7.1.4.' },
+    { t: 'Impact criteria', s: 'One scale for every process', why: 'Agree what "High" means before anyone rates anything. Otherwise the results cannot be compared.',
+      do: ['Choose time horizons at which damage typically changes. Five to eight work well.', 'Adapt the impact categories and describe each level in terms your people recognise.', 'Have management decide the level from which damage is no longer acceptable.', 'Enter how long it takes to notice a disruption and declare it. That time is lost before recovery starts.'],
+      who: 'BIA lead prepares, management decides', out: 'Impact scale, time horizons and the unacceptable level', src: 'ISO 22301 clause 8.2.2. ISO/TS 22317 clause 5.3. BSI 200-4 section 7.1.2.' },
+    { t: 'Products and services', s: 'What must keep reaching customers', why: 'Management sets priorities from the top down. The processes that deliver these products inherit their urgency.',
+      do: ['List the products and services in scope. Group those with the same customers and urgency.', 'For each, have management state the longest disruption it will accept, and why.'],
+      who: 'Management', out: 'Prioritised products and services', src: 'ISO/TS 22317 clause 5.4.' },
+    { t: 'Processes', s: 'The activities behind them', why: 'List every process in scope, not only the ones that look important. The BIA decides which are time-critical.',
+      do: ['List each process with an accountable owner and someone who knows it in detail.', 'Link it to the products and services it supports.', 'Record deadlines set by law or contract, and the time of year when an outage would hurt most.'],
+      who: 'Department heads and process owners', out: 'Process register', src: 'ISO/TS 22317 clause 5.5. BSI 200-4 section 7.1.1. NIST SP 800-34 section 3.2, step 1.' },
+    { t: 'Impact over time', s: 'How damage grows, and the MTPD', why: 'Ask one question for each process: if it stops, how bad is it after each period? The first point at which damage becomes unacceptable is its MTPD.',
+      do: ['Rate each category at each horizon. Assume the outage starts at the worst time.', 'Ratings can stay level or rise from left to right. They cannot fall.', 'Add the cumulative financial loss where you can estimate it.', 'Explain the ratings and the figures behind them.'],
+      who: 'Process owner and process expert, with finance for the losses', out: 'MTPD with a written reason for each process', src: 'ISO 22301 clause 8.2.2. BSI 200-4 section 7.2.1. Ready.gov on timing and duration.' },
+    { t: 'Recovery targets', s: 'RTO and minimum operation', why: 'Set how fast each time-critical process must be running again, and at what reduced level.',
+      do: ['Set an RTO shorter than the MTPD. The tool subtracts the response time, any processing time and a buffer, and suggests a value.', 'Describe the minimum level of operation (MBCO): what continues, and what is suspended.', 'Note any manual workaround.'],
+      who: 'Process owner', out: 'RTO and MBCO for each time-critical process', src: 'ISO 22301 clause 8.2.2. BSI 200-4 section 7.2.1. NIST SP 800-34 section 3.2.' },
+    { t: 'Dependencies and resources', s: 'What each process needs to run', why: 'A process is only as recoverable as the things it needs. List what it needs at the minimum level, not everything it normally uses.',
+      do: ['Record other processes it cannot run without. They become time-critical too.', 'Record the people, systems, data, suppliers, sites and equipment it needs.', 'For systems and data, state how much data can be lost (RPO). The RPO does not depend on the RTO.'],
+      who: 'Process owner, with IT and purchasing', out: 'Dependency map, resource register and RPOs', src: 'ISO/TS 22317 clause 5.6. BSI 200-4 sections 7.2.2 to 7.2.4. NIST SP 800-34 section 3.2, step 2.' },
+    { t: 'Gaps and actions', s: 'What is needed against what exists', why: 'Compare each target with what can be achieved today. A target nobody has tested is still a guess.',
+      do: ['For each resource, enter the actual recovery time and how it is known.', 'Mark it unknown if there is no realistic estimate. Do not enter the time you wish for.', 'Say whether there is an alternative.', 'Give each gap an action with an owner and a date.'],
+      who: 'Resource owners', out: 'Gap list and action plan', src: 'BSI 200-4 chapter 8. ISO/TS 22317 clause 5.7. NIST SP 800-34 section 3.2, step 3.' },
+    { t: 'Check and approve', s: 'Quality check and sign-off', why: 'Results count once they are complete, plausible and approved by management.',
+      do: ['Clear every contradiction and work through what is missing.', 'Take the results back to the process owners where something looks wrong.', 'Have management confirm the results and record the decision.', 'Repeat the BIA at planned intervals and after significant change.'],
+      who: 'BIA lead checks, management approves', out: 'Approved BIA report', src: 'ISO/TS 22317 clauses 5.7, 5.8 and 6. BSI 200-4 section 7.3 and chapter 8.' }
+  ];
+  const STATE = { new: 'Not started', part: 'In progress', done: 'Complete', error: 'Has a contradiction' };
+
+  const TERMS = {
+    MTPD: ['MTPD, maximum tolerable period of disruption', 'How long a process can be down before the damage becomes unacceptable. The tool reads it from your impact ratings.'],
+    RTO: ['RTO, recovery time objective', 'The target time for getting a process or resource running again, counted from the moment a disruption is declared. It has to be shorter than the MTPD.'],
+    MBCO: ['MBCO, minimum business continuity objective', 'The reduced level of operation that is good enough during a disruption. For example: only urgent orders, by telephone.'],
+    RPO: ['RPO, recovery point objective', 'How old the recovered data may be. An RPO of 4 hours means that up to 4 hours of entries may be lost. It decides how often you need a backup.'],
+    RTA: ['RTA, recovery time actual', 'How long recovery really takes. A test shows it best. An estimate is acceptable if it is realistic.'],
+    horizon: ['Time horizon', 'An outage length at which you judge the damage. "3 d" means the process has been down for up to three days.'],
+    bridge: ['Bridging time', 'How long this process can run on its own after it has restarted, for example from work in stock.'],
+    calendar: ['Elapsed time', 'All times run around the clock, including nights and weekends. One day is 24 hours, not one working day.'],
+    alt: ['Alternative', 'Something that can take over if this resource fails: a deputy, a second system, another supplier. Without one, the resource is a single point of failure.']
+  };
+
+  /* ----- Small builders ----- */
+  const get = path => path.split('.').reduce((o, k) => o?.[k], S);
+  const set = (path, v) => { const ks = path.split('.'), last = ks.pop(); let o = S; for (const k of ks) { if (o[k] == null) o[k] = {}; o = o[k]; } if (v === undefined) delete o[last]; else o[last] = v; };
+  const opts = (list, v, blank) => (blank != null ? `<option value="">${esc(blank)}</option>` : '') + list.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  const term = k => `<button type="button" class="q" data-a="term" data-x="${k}" aria-label="What is ${esc(TERMS[k][0])}?">?</button>`;
+  const wrap = (id, label, body, o) => `<div class="f${o.wide ? ' wide' : ''}"><div class="lrow"><label for="${id}">${label}</label>${o.q ? term(o.q) : ''}</div>${body}${o.hint ? `<div class="hint" id="${id}h">${o.hint}</div>` : ''}</div>`;
+  const inp = (label, path, o = {}) => {
+    const id = 'f' + (++seq), v = get(path), d = o.hint ? ` aria-describedby="${id}h"` : '', ph = o.ph ? ` placeholder="${esc(o.ph)}"` : '';
+    const body = o.area ? `<textarea id="${id}" data-b="${path}"${d}${ph}>${esc(v)}</textarea>`
+      : o.sel ? `<select id="${id}" data-b="${path}"${d}>${opts(o.sel, v, o.blank ?? 'Choose')}</select>`
+      : `<input id="${id}" type="${o.type || 'text'}" data-b="${path}" value="${esc(v)}"${o.type === 'number' ? ' min="0" step="any" inputmode="decimal"' : ''}${o.max ? ` max="${o.max}"` : ''}${d}${ph}>`;
+    return wrap(id, esc(label), body, o);
+  };
+  const UN = [['m', 'minutes'], ['h', 'hours'], ['d', 'days']];
+  const durBody = (label, path, id = 'f' + (++seq)) => { const v = get(path) || dur(); return `<div class="dur"><input id="${id}" type="number" min="0" step="any" inputmode="decimal" data-b="${path}.v" value="${esc(v.v)}" aria-label="${esc(label)}, amount"><select data-b="${path}.u" aria-label="${esc(label)}, unit">${opts(UN, v.u)}</select></div>`; };
+  const durf = (label, path, o = {}) => { const id = 'f' + (++seq); return wrap(id, esc(label), durBody(label, path, id), o); };
+  const btn = (text, act, o = {}) => `<button type="button" class="b ${o.c || ''}" data-a="${act}"${o.x != null ? ` data-x="${esc(o.x)}"` : ''}${o.label ? ` aria-label="${esc(o.label)}"` : ''}>${esc(text)}</button>`;
+  const tag = (c, t) => `<span class="tag ${c}">${esc(t)}</span>`;
+  const live = name => `<div data-live="${name}">${LIVE[name]()}</div>`;
+  const table = (head, rows, cls = '') => `<div class="scroll"><table class="${cls}"><thead><tr>${head.map(h => { const [t, c] = Array.isArray(h) ? h : [h, '']; return `<th scope="col" class="${c}">${esc(t)}</th>`; }).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const pname = p => p?.name.trim() || 'Unnamed process', rname = r => r?.name.trim() || 'Unnamed resource';
+  const lvl = i => S.crit.levelNames[i - 1];
+  const legend = () => `<div class="legend">${[1, 2, 3, 4].map(i => `<span><i class="v${i}">${i}</i>${esc(lvl(i))}${i === S.crit.intolerable ? ', unacceptable from here' : ''}</span>`).join('')}</div>`;
+  const money = n => Number(n).toLocaleString('en', { maximumFractionDigits: 0 }) + ' ' + esc(S.crit.currency);
+  const fdate = d => { if (!d) return '–'; const t = new Date(d.length === 10 ? d + 'T12:00' : d); return isNaN(t) ? esc(d) : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
+
+  /* ----- Live parts: redrawn on every change without touching the field being edited ----- */
+  const cur = () => S.procs.find(p => p.id === pid) || S.procs[0];
+  const statusTag = c => c.status === 'critical' ? tag('bad', c.own ? 'Time-critical' : 'Time-critical by dependency') : c.status === 'not' ? tag('ok', 'Not time-critical') : tag('todo', 'Not settled yet');
+  const curve = p => {
+    const c = C.P[p.id], H = C.H, T = S.crit.intolerable; if (!H.length || !c.worst.some(Boolean)) return '';
+    const L = 96, W = 720, top = 26, rh = 40, base = top + rh * 4, cw = (W - L - 16) / H.length, y = v => base - (v - .5) * rh;
+    let path = '', prev = 0; const seg = [];
+    H.forEach((h, i) => { const v = c.worst[i], x = L + i * cw; if (v) { path += prev ? `V${y(v)}H${x + cw}` : `M${x} ${y(v)}H${x + cw}`; } prev = v;
+      seg.push(`<rect x="${x}" y="${top}" width="${cw}" height="${rh * 4}" fill="transparent"><title>Outage of up to ${fmt(h.h)}: ${v ? `${v}, ${esc(lvl(v))}` : 'not rated'}</title></rect>`); });
+    const ty = base - (T - 1) * rh;
+    return `<svg class="curve" viewBox="0 0 ${W} ${base + 44}" role="img" aria-label="Worst impact of ${esc(pname(p))} by length of outage. ${H.map((h, i) => `${fmt(h.h)}: ${c.worst[i] || 'not rated'}`).join(', ')}.">
+      ${[1, 2, 3, 4].map(i => `<text x="${L - 10}" y="${y(i) + 4}" text-anchor="end">${i} ${esc(lvl(i).slice(0, 11))}</text><line x1="${L}" x2="${W - 16}" y1="${y(i)}" y2="${y(i)}" class="s-grid"/>`).join('')}
+      <line x1="${L}" x2="${W - 16}" y1="${ty}" y2="${ty}" class="s-lim" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${L + 4}" y="${top - 10}">Above the dashed line, damage is unacceptable</text>
+      <path d="${path}" fill="none" class="s-line" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${H.map((h, i) => `<text x="${L + i * cw + cw / 2}" y="${base + 18}" text-anchor="middle">${fmt(h.h)}</text>`).join('')}
+      <text x="${L + (W - L - 16) / 2}" y="${base + 38}" text-anchor="middle">Length of outage, up to (steps not to scale)</text>${seg.join('')}</svg>`;
+  };
+  const heat = (ids, link) => table(['Process', ...C.H.map(h => [fmt(h.h), 'c']), 'MTPD', 'Status'], ids.map(id => { const p = C.procById[id], c = C.P[id];
+    return `<tr><td>${link ? btnLink(pname(p), 5, id) : esc(pname(p))}</td>${c.worst.map((v, i) => `<td class="lv ${v ? 'v' + v : 'lv0'}${i === c.at ? ' hit' : ''}">${v || '–'}</td>`).join('')}<td class="nw">${c.own ? fmt(c.mtpd) + (c.src === 'set' ? ' (set)' : '') : c.settled ? 'Not reached' : '–'}</td><td>${statusTag(c)}</td></tr>`; }));
+  const btnLink = (text, step, id) => `<button type="button" class="lnk" data-a="goto" data-x="${step}|${id || ''}">${esc(text)}</button>`;
+  const orderTable = link => table([['#', 'n'], 'Process', 'Owner', ['RTO', 'n'], ['MTPD', 'n'], 'Tier', 'Why it is time-critical'], C.order.map((id, i) => { const p = C.procById[id], c = C.P[id];
+    const why = [c.own && (c.src === 'set' ? 'MTPD set by hand: ' + (p.ovWhy || 'no reason given') : c.drivers.join(', ')), c.via.length && 'Needed by ' + c.via.map(x => pname(C.procById[x])).join(', ')].filter(Boolean).join('. ');
+    return `<tr><td class="n">${i + 1}</td><td>${link ? btnLink(pname(p), 6, id) : esc(pname(p))}</td><td>${esc(p.owner) || '–'}</td><td class="n">${fmt(c.rto)}</td><td class="n">${fmt(c.mtpd)}</td><td class="nw">${esc(c.tier) || '–'}</td><td>${esc(why)}</td></tr>`; }));
+  const SEV = { error: ['bad', 'Contradiction'], todo: ['todo', 'Missing'], note: ['mut', 'Check'] };
+  const findings = (list, link = true) => list.length ? `<ul class="list">${list.map(f => `<li><span>${tag(...SEV[f.sev])}</span><span>${esc(f.msg)}</span>${link && f.step !== 9 && (f.f || String(view) !== String(f.step)) ? `<button type="button" class="lnk" data-a="fix" data-x="${esc([f.step, f.pid || '', f.rid || '', f.f || ''].join('|'))}">${String(view) === String(f.step) ? 'Show the field' : `Go to step ${f.step}`}</button>` : ''}</li>`).join('')}</ul>` : '';
+  const sorted = l => [...l].sort((a, b) => 'etn'.indexOf(a.sev[0]) - 'etn'.indexOf(b.sev[0]) || a.step - b.step);
+  const yes = v => v === 'yes' ? tag('ok', 'Met') : v === 'no' ? tag('bad', 'Not met') : v === 'unknown' ? tag('todo', 'Unknown') : '–';
+  const gapTable = () => `<div class="dense">${table(['Resource', 'Used by', ['Needed RTO', 'n'], ['Actual', 'n'], 'RTO', ['Needed RPO', 'n'], ['Backup every', 'n'], 'RPO', 'Known from', 'Alternative'], S.res.filter(r => C.R[r.id].crit.length).sort((a, b) => (C.R[a.id].rto ?? 1e9) - (C.R[b.id].rto ?? 1e9)).map(r => { const c = C.R[r.id];
+    return `<tr><td>${esc(rname(r))}<br><span class="hint">${esc(r.cat)}</span></td><td>${c.crit.map(x => esc(pname(C.procById[x]))).join(', ')}</td><td class="n">${fmt(c.rto)}</td><td class="n">${c.rta == null ? 'Unknown' : fmt(c.rta)}</td><td>${yes(c.rtoOk)}</td><td class="n">${fmt(c.rpo)}</td><td class="n">${c.isData ? c.backup == null ? 'Unknown' : c.backup === 0 ? 'Continuous' : fmt(c.backup) : '–'}</td><td>${yes(c.rpoOk)}</td><td>${esc(BIA.BASIS[r.basis] || '–')}</td><td>${r.alt === 'yes' ? esc(r.altDesc || 'Yes') : r.alt === 'no' ? tag('bad', 'None') : '–'}</td></tr>`; }))}</div>`;
+  /* Log scale, so that hours and weeks fit in one picture */
+  const timeline = ids => { const l = ids.filter(id => C.P[id].rto != null); if (!l.length) return '';
+    const end = Math.max(24, ...l.map(id => Math.max(C.P[id].mtpd || 0, C.resp + C.P[id].rto + C.P[id].run))) * 1.15, pos = h => (Math.log1p(h) / Math.log1p(end) * 100).toFixed(2);
+    const ticks = [1, 4, 12, 24, 72, 168, 336, 720, 2160].filter(h => h < end);
+    return `<div class="nodocx"><div class="legend"><span><i class="key seg1"></i>Detect and declare</span><span><i class="key seg2"></i>RTO</span>${l.some(id => C.P[id].run) ? '<span><i class="key seg3"></i>Processing time</span>' : ''}<span><i class="mkk"></i>MTPD, damage becomes unacceptable</span></div><div class="scroll"><div class="tl">
+      ${l.map(id => { const c = C.P[id], a = pos(C.resp), b = pos(C.resp + c.rto), e = pos(C.resp + c.rto + c.run); const t = `${pname(C.procById[id])}: declared after ${fmt(C.resp)}, running again after ${fmt(C.resp + c.rto)}${c.run ? `, work finished after ${fmt(C.resp + c.rto + c.run)}` : ''}${c.mtpd != null ? `, MTPD ${fmt(c.mtpd)}` : ''}`;
+        return `<div>${esc(pname(C.procById[id]))}</div><div class="tr" role="img" aria-label="${esc(t)}" title="${esc(t)}"><div class="seg1" style="left:0;width:${a}%"></div><div class="seg2" style="left:${a}%;width:${(b - a).toFixed(2)}%"></div>${c.run ? `<div class="seg3" style="left:${b}%;width:${(e - b).toFixed(2)}%"></div>` : ''}${c.mtpd != null ? `<div class="mk" style="left:${pos(c.mtpd)}%"></div>` : ''}</div>`; }).join('')}
+      <div></div><div class="ax" aria-hidden="true">${ticks.map(h => `<span style="left:${pos(h)}%">${fmt(h)}</span>`).join('')}</div></div></div><p class="hint">Time since the disruption began. The scale is compressed towards the right.</p></div>`; };
+  const people = () => {
+    const rows = S.res.filter(r => ['People', 'Site or workspace', 'Equipment'].includes(r.cat)).map(r => { const u = S.procs.filter(p => C.P[p.id].critical).flatMap(p => p.uses.filter(u => u.rid === r.id)); const sum = k => { const v = u.map(k).filter(x => x !== undefined && x !== ''); return v.length ? v.reduce((a, b) => a + Number(b), 0) : null; };
+      const q = C.H.map(h => sum(x => x.q[h.id])), n = sum(x => x.normal); return q.some(x => x != null) ? `<tr><td>${esc(rname(r))}</td><td class="n">${n ?? '–'}</td>${q.map(x => `<td class="n">${x ?? '–'}</td>`).join('')}</tr>` : ''; }).filter(Boolean);
+    return rows.length ? table(['Resource', ['Normal', 'n'], ...C.H.map(h => [fmt(h.h), 'n'])], rows) : '';
+  };
+  const facts = l => `<dl class="facts">${l.map(([t, v, s]) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}${s ? `<small>${esc(s)}</small>` : ''}</dd></div>`).join('')}</dl>`;
+
+  const simView = () => {
+    const [k, id] = sim.k.split(':'), h = C.H.find(x => x.id === sim.h) || C.H[Math.min(2, C.H.length - 1)]; if (!id || !h) return '<p>Choose what fails.</p>';
+    const rows = BIA.simulate(S, C, k, id, h.h), hit = rows.filter(x => x.down > 0), broken = hit.filter(x => x.broken), first = rows.find(x => x.deadline != null), name = k === 'r' ? rname(C.resById[id]) : pname(C.procById[id]), loss = hit.filter(x => x.loss != null), sum = loss.reduce((a, x) => a + x.loss, 0), r = k === 'r' ? C.R[id] : null;
+    if (!rows.length) return `<div class="result"><p class="big">No process uses ${esc(name)}.</p></div>`;
+    return `<div class="result" aria-live="polite"><p class="big">${hit.length === 0 ? 'No process stops' : `${plural(hit.length, 'process stops', 'processes stop')}`} if ${esc(name)} fails for ${fmt(h.h)}.</p><p>${broken.length ? `Damage becomes unacceptable for ${esc(broken.map(x => pname(C.procById[x.pid])).join(', '))}.` : 'No process on the list reaches its MTPD in that time.'}${first ? ` The first limit is reached after <strong>${fmt(first.deadline)}</strong>.` : ''}</p>${loss.length ? `<p>Estimated loss: up to <strong>${money(sum)}</strong>${loss.length < hit.length ? `, from the ${loss.length} of ${hit.length} processes that have an estimate` : ''}. The same lost sale may be counted in more than one process.</p>` : ''}${r && r.crit.length ? `<p>Actual recovery time: ${r.rta == null ? 'unknown' : fmt(r.rta)}. ${S.res.find(x => x.id === id).alt === 'yes' ? `Alternative: ${esc(C.resById[id].altDesc || 'yes')}.` : S.res.find(x => x.id === id).alt === 'no' ? 'There is no alternative.' : ''}</p>` : ''}</div>
+      <div class="box"><h3>What stops, and when</h3>${table(['Process', 'Why', ['Stops after', 'n'], ['Impact by then', 'c'], ['Unacceptable after', 'n'], ['Loss, up to', 'n']], rows.map(x => `<tr><td>${btnLink(pname(C.procById[x.pid]), 7, x.pid)}</td><td>${x.from ? 'Needs ' + esc(pname(C.procById[x.from])) : k === 'r' ? 'Uses it directly' : 'Fails itself'}</td><td class="n">${x.stop === 0 ? 'At once' : fmt(x.stop)}</td><td class="lv ${x.level ? 'v' + x.level : 'lv0'}">${x.level ? x.level + (x.beyond ? '+' : '') : '–'}</td><td class="n">${x.deadline == null ? '–' : fmt(x.deadline)}</td><td class="n">${x.loss == null ? '–' : money(x.loss)}</td></tr>`))}</div>
+      <p class="hint">Assumes that every process needs the resource from the first moment, that no alternative or workaround is used, and that a dependent process can run for its bridging time. The impact is the rating for the next longer time horizon.</p>`;
+  };
+  const LIVE = {
+    impact: () => { const p = cur(), c = C.P[p.id];
+      const msg = c.own ? `<p class="big">MTPD: ${fmt(c.mtpd)}</p><p>${c.src === 'set' ? 'Set by hand.' : `At this point damage first reaches level ${S.crit.intolerable} or higher in: ${esc(c.drivers.join(', '))}.`}${c.settled ? '' : ' Provisional, because earlier horizons still have blank ratings.'}</p>`
+        : c.settled ? `<p class="big">MTPD not reached.</p><p>Damage stays below level ${S.crit.intolerable} for the whole ${fmt(C.H.at(-1)?.h)}. The process is not time-critical on its own.</p>` : `<p class="big">No MTPD yet.</p><p>${c.rated} of ${c.total} ratings entered.</p>`;
+      return `<div class="result" aria-live="polite">${msg}<div class="scroll">${curve(p)}</div></div>`; },
+    target: () => { const p = cur(), c = C.P[p.id];
+      if (c.status === 'not') return `<div class="result"><p><strong>No recovery target needed.</strong> This process is not time-critical, and no time-critical process depends on it.</p></div>`;
+      if (c.status === 'open') return `<div class="result"><p><strong>Rate the impact first.</strong> The RTO follows from the MTPD, which step 5 has not settled yet. ${btnLink('Go to step 5', 5, p.id)}</p></div>`;
+      const need = c.need ? `<p>${esc(pname(C.procById[c.need.pid]))} needs this process within <strong>${fmt(c.need.h)}</strong>.</p>` : '';
+      if (!c.own) return `<div class="result"><p><strong>Time-critical by dependency.</strong> Its own damage stays tolerable, but these processes cannot run without it: ${esc(c.via.map(x => pname(C.procById[x])).join(', '))}.</p>${need}${c.need ? btn('Use ' + fmt(c.need.h) + ' as RTO', 'userto', { x: c.need.h, c: 'small' }) : ''}</div>`;
+      const row = (t, v) => `<tr><td>${t}</td><td class="n">${v}</td></tr>`;
+      return `<div class="result"><table style="max-width:480px"><tbody>${row('MTPD', fmt(c.mtpd))}${row('Less time to detect and declare', '− ' + fmt(C.resp))}${c.run ? row('Less processing time after restart', '− ' + fmt(c.run)) : ''}${row('<strong>Longest possible RTO</strong>', `<strong>${c.limit > 0 ? fmt(c.limit) : 'None'}</strong>`)}${c.limit > 0 ? row(`Less buffer of ${esc(S.crit.bufferPct || 0)}% of the MTPD`, '− ' + fmt(c.mtpd - 0 - C.resp - c.run - c.target)) + row('<strong>Suggested RTO, rounded down</strong>', `<strong>${c.suggest > 0 ? fmt(c.suggest) : 'None'}</strong>`) : ''}</tbody></table>${need}${c.suggest > 0 ? btn('Use ' + fmt(Math.min(c.suggest, c.need ? c.need.h : Infinity)) + ' as RTO', 'userto', { x: Math.min(c.suggest, c.need ? c.need.h : Infinity), c: 'small' }) : ''}</div>`; },
+    issues: () => { const step = Number(view), one = [5, 6].includes(step) || (step === 7 && cur()) ? cur()?.id : null; const l = sorted(C.findings.filter(f => f.step === step && (!one || !f.pid || f.pid === one))); return l.length ? `<h3>Open points in this step</h3>${findings(l)}` : '<p>Nothing is open in this step.</p>'; },
+    procs: () => S.procs.length ? table(['Process', 'Owner', 'Department', 'Rated', ''], S.procs.map(p => `<tr><td>${btnLink(pname(p), 4, p.id)}</td><td>${esc(p.owner) || '–'}</td><td>${esc(p.dept) || '–'}</td><td>${C.P[p.id].rated} of ${C.P[p.id].total}</td><td>${statusTag(C.P[p.id])}</td></tr>`)) : '<p>No processes yet.</p>',
+    pstatus: () => { const p = cur(); return p ? statusTag(C.P[p.id]) : ''; },
+    gaps: () => { const crit = S.res.some(r => C.R[r.id].crit.length); if (!crit) return '<p>Nothing to compare yet. This table fills in once a time-critical process lists its resources in step 7.</p>';
+      const l = C.gaps, open = l.filter(g => !S.actions.some(a => a.key === g.key));
+      return `<h3>Targets against reality</h3><p class="hint">Where several processes share a resource, the strictest RTO and RPO apply.</p>${gapTable()}<div class="cardhead" style="margin-top:24px"><h3>${l.length ? plural(l.length, 'gap') : 'No gaps found'}</h3>${open.length ? btn(`Add actions for ${open.length === 1 ? 'the open gap' : `all ${open.length} open gaps`}`, 'gapall', { c: 'small' }) : ''}</div>
+      <ul class="list">${l.map(g => `<li><span>${tag(['rto', 'rpo', 'spof'].includes(g.kind) ? 'bad' : 'todo', KIND[g.kind])}</span><span>${esc(g.msg)}${['rto', 'rpo', 'spof'].includes(g.kind) ? `<br><span class="hint">Options to consider: ${esc(BIA.OPTIONS[g.kind === 'rpo' ? 'Data and records' : S.res.find(r => r.id === g.rid).cat || 'Other'].join('. '))}.</span>` : ''}</span>${open.includes(g) ? btn('Add action', 'gapadd', { x: g.key, c: 'small' }) : '<span class="hint">Action added</span>'}</li>`).join('')}</ul>`; },
+    check: () => { const l = sorted(C.findings.filter(f => f.step !== 9)), n = k => l.filter(f => f.sev === k).length; return `<h3>${l.length ? 'Quality check' : 'Quality check passed'}</h3><p>${plural(n('error'), 'contradiction')}, ${n('todo')} missing, ${n('note')} to check.</p>${findings(l)}`; },
+    approve: () => { const e = C.findings.filter(f => f.sev === 'error' && f.step !== 9).length, s = S.sign, miss = [e && `clear ${plural(e, 'contradiction')}`, !(s.name.trim() && s.role.trim() && s.date) && 'enter name, role and date', !s.decision && 'choose a decision', !s.c.every(Boolean) && 'confirm all four statements', !S.procs.length && 'add at least one process'].filter(Boolean);
+      const done = C.approved ? `<p>${C.stale ? tag('todo', 'Out of date') : tag('ok', 'Recorded')} ${esc(s.decision)}, by ${esc(s.name)}, ${fdate(s.date)}.${C.stale ? ' The analysis has changed since then.' : s.open ? ` ${s.open} missing ${s.open === 1 ? 'item was' : 'items were'} open at the time.` : ''}</p>` : '';
+      return `${done}${!C.approved || C.stale ? `<p>${miss.length ? 'Before you can record the decision: ' + esc(miss.join(', ')) + '.' : 'Ready to record.'}</p><button type="button" class="b go" data-a="approve" ${miss.length ? 'disabled' : ''}>Record decision</button>` : ''}`; },
+    home: () => {
+      if (!S.procs.length && !S.scope.org && !S.products.length) return '';
+      const crit = C.order.length, F = C.findings, e = F.filter(f => f.sev === 'error').length, t = F.filter(f => f.sev === 'todo').length, first = C.order[0], bad = C.gaps.filter(g => ['rto', 'rpo', 'spof'].includes(g.kind)).length;
+      const nx = sorted(F.filter(f => f.sev !== 'note'))[0];
+      return `<div class="stack"><section class="hero"><h2>${first && C.P[first].rto != null ? `${esc(pname(C.procById[first]))} has to be back first, within ${fmt(C.P[first].rto)}` : S.procs.length ? 'No recovery target is set yet' : 'Next, list your processes'}</h2>
+        <p>${S.procs.length ? `<strong>${crit} of ${plural(S.procs.length, 'process', 'processes')}</strong> ${crit === 1 ? 'is' : 'are'} time-critical. ${C.gaps.length ? `There ${plural(C.gaps.length, 'gap').replace(/^/, C.gaps.length === 1 ? 'is ' : 'are ')} between what is needed and what exists${bad ? `, ${bad} of them serious` : ''}.` : ''}` : 'The scope is started. Processes are the core of the analysis.'}</p>
+        ${nx ? `<p>Next: ${esc(nx.msg)}</p>` : ''}<div class="bar">${nx ? btn('Continue', 'next', { c: 'go' }) : ''}${btn('Export', 'exportdlg')}${S.res.length ? btn('What if something fails?', 'goto', { x: 'whatif|' }) : ''}</div></section>
+      <div class="box">${facts([['Processes', S.procs.length, `${crit} time-critical`], ['Resources', S.res.length, `${S.res.filter(r => C.R[r.id].crit.length).length} needed by time-critical processes`], ['Gaps', C.gaps.length, `${S.actions.filter(a => a.status !== 'Done').length} open actions`], ['Open points', e + t, `${plural(e, 'contradiction')}, ${t} missing`]])}</div>
+      ${crit ? `<div class="box"><h3>Recovery timeline</h3>${timeline(C.order) || '<p>Set an RTO in step 6 to see the timeline.</p>'}</div><div class="box"><h3>Recovery order</h3><p class="hint">Shortest RTO first. Where RTOs are equal, a process that others need goes first.</p>${orderTable(true)}</div>` : ''}
+      ${S.procs.length ? `<div class="box"><h3>Worst impact by length of outage</h3>${legend()}${heat([...C.order, ...S.procs.filter(p => !C.P[p.id].critical).map(p => p.id)], true)}</div>` : ''}</div>`; },
+    loss: () => { const p = cur(); if (!(Number(p.cRev) || Number(p.cExtra) || Number(p.cOnce))) return '<p class="hint">Enter at least one amount to see the estimate.</p>';
+      return `${table(C.H.map(h => [fmt(h.h), 'n']), [`<tr>${C.H.map(h => `<td class="n">${money(BIA.lossAt(p, h.h))}</td>`).join('')}</tr>`])}${btn('Use these figures', 'useloss', { c: 'small' })}`; },
+    sim: () => simView()
+  };
+
+  /* ----- Pages ----- */
+  const how = i => { const s = STEPS[i]; return `<details class="guide"${prefs.guide ? ' open' : ''}><summary>How to do this step</summary><p>${s.why}</p><ol>${s.do.map(x => `<li>${x}</li>`).join('')}</ol><dl><dt>Who</dt><dd>${s.who}</dd><dt>Result</dt><dd>${s.out}</dd><dt>Based on</dt><dd>${s.src}</dd></dl></details>`; };
+  const picker = () => { const i = S.procs.indexOf(cur()); return `<div class="pick"><div class="f"><label for="pick">Process ${i + 1} of ${S.procs.length}</label><select id="pick" data-pick>${opts(S.procs.map(p => [p.id, pname(p)]), cur().id)}</select></div>${btn('Previous', 'prevp', { label: 'Previous process' })}${btn('Next', 'nextp', { label: 'Next process' })}</div><div data-live="pstatus">${LIVE.pstatus()}</div>`; };
+  const need = () => `<p>Add at least one process first. ${btnLink('Go to step 4', 4)}</p>`;
+  const PAGES = {
+    home: () => {
+      let old = null; try { old = JSON.parse(localStorage.getItem(OLD)); } catch { /* unreadable: nothing to carry over */ }
+      const empty = !S.procs.length && !S.scope.org && !S.products.length;
+      return `${empty ? `<section class="hero"><h2>Find out what cannot stop, and for how long</h2><p>A business impact analysis shows which processes cannot be down for long, how fast each must be back, and what it needs to get there. This tool takes you through it in nine steps and checks your entries as you go.</p><div class="bar">${btn('Start with step 1', 'goto', { x: '1|', c: 'go' })}${btn('What is a BIA?', 'goto', { x: 'bia|' })}${btn('Load a worked example', 'example')}${btn('Open a backup', 'import')}</div></section>` : ''}
+      ${old && typeof old === 'object' && typeof old.processName === 'string' ? `<div class="card"><h3>Found an entry from the earlier form</h3><p>"${esc(old.processName || 'Unnamed process')}" can be added as a process. Its ratings covered one outage length only, so they are kept as a note for you to re-rate.</p>${btn('Add it as a process', 'v1')}</div>` : ''}
+      ${live('home')}
+      <div class="box"><h3>The nine steps</h3>${table([['Step', 'n'], 'What you do', 'Who', 'Result', 'Status'], STEPS.slice(1).map((s, i) => `<tr><td class="n">${i + 1}</td><td>${btnLink(s.t, i + 1)}<br><span class="hint">${s.s}</span></td><td>${s.who}</td><td>${s.out}</td><td class="nw">${tag({ new: 'mut', part: 'todo', done: 'ok', error: 'bad' }[C.steps[i + 1]], STATE[C.steps[i + 1]])}</td></tr>`))}</div>
+      <div class="box"><h3>Your data</h3><p>Everything stays in this browser, unencrypted. Nothing is sent anywhere. Clearing browser data deletes it, so download a backup at the end of each session.</p>
+      <div class="bar">${btn('Download backup', 'export')}${btn('Open a backup', 'import')}${btn('Print blank questionnaire', 'sheet')}${empty ? '' : btn('Load a worked example', 'example') + btn('Delete everything', 'reset', { c: 'del' })}</div></div>`; },
+    1: () => `<div class="card"><div class="grid">${inp('Organisation', 'scope.org')}${inp('Title of this BIA', 'scope.title')}${inp('BIA lead', 'scope.lead', { hint: 'Runs the analysis and checks its quality.' })}${inp('Management sponsor', 'scope.sponsor', { hint: 'Decides on criteria and approves the results.' })}
+      ${inp('How information is collected', 'scope.method', { sel: ['Workshops', 'Interviews', 'Questionnaire', 'Combination'].map(x => [x, x]) })}${durf('Period to secure', 'scope.period', { hint: 'How long a disruption the plans should cover. BSI 200-4 generally recommends 14 to 30 days.' })}
+      ${inp('Start', 'scope.start', { type: 'date' })}${inp('End', 'scope.end', { type: 'date' })}${inp('Next review', 'scope.nextReview', { type: 'date', hint: 'For example in one year, and after any significant change.' })}${inp('Version', 'scope.version')}
+      ${inp('In scope', 'scope.inScope', { area: 1, wide: 1, ph: 'Departments, sites, products and services' })}${inp('Out of scope, and why', 'scope.outScope', { area: 1, wide: 1 })}${inp('Assumptions', 'scope.assumptions', { area: 1, wide: 1, ph: 'For example: each outage starts at the worst time of the year for that process' })}</div></div>`,
+    2: () => `<div class="box"><div class="lrow"><h3>Time horizons</h3>${term('horizon')}</div><p class="hint">Each one means "the process has been down for up to this long". Times are elapsed time, not working hours.</p>
+      <div class="grid">${S.crit.horizons.map((h, i) => `<div class="f"><span class="lab">Horizon ${i + 1}</span><div class="bar" style="flex-wrap:nowrap"><div style="flex:1">${durBody('Horizon ' + (i + 1), 'crit.horizons.' + i)}</div>${S.crit.horizons.length > 2 ? btn('Remove', 'delh', { x: i, c: 'small del', label: 'Remove horizon ' + (i + 1) }) : ''}</div></div>`).join('')}</div>${S.crit.horizons.length < 10 ? btn('Add horizon', 'addh') : ''}</div>
+      <div class="box"><h3>Decision rules</h3><div class="grid">${inp('Damage is unacceptable from', 'crit.intolerable', { sel: [2, 3, 4].map(i => [i, `Level ${i}, ${lvl(i)}`]), blank: null, hint: 'One category reaching this level is enough. Management decides this.' })}
+      ${durf('Time to detect and declare a disruption', 'crit.response', { hint: 'Subtracted from every MTPD. The default of 1 hour is a placeholder; use your own figure.' })}
+      ${inp('Buffer, % of the MTPD', 'crit.bufferPct', { type: 'number', max: 100, hint: 'BSI 200-4 recommends a buffer but gives no figure. The 10% is this tool\'s default.' })}</div></div>
+      <h3>Impact categories and levels</h3><p class="hint">The descriptions follow the example table in BSI 200-4. Adapt them to your organisation.</p>
+      <div class="grid g4">${[0, 1, 2, 3].map(i => inp(`Name of level ${i + 1}`, 'crit.levelNames.' + i)).join('')}</div>
+      ${S.crit.cats.map((k, i) => `<div class="card"><div class="cardhead"><div style="flex:1;max-width:420px">${inp('Category', `crit.cats.${i}.name`)}</div>${S.crit.cats.length > 1 ? btn('Remove', 'delc', { x: i, c: 'small del', label: 'Remove category ' + k.name }) : ''}</div><div class="grid g4">${[0, 1, 2, 3].map(l => inp(`${l + 1}, ${lvl(l + 1)}`, `crit.cats.${i}.levels.${l}`, { area: 1 })).join('')}</div></div>`).join('')}
+      ${btn('Add category', 'addc')}
+      <div class="box"><h3>Financial thresholds</h3><p class="hint">Optional. If set, the tool compares your loss estimates with the financial ratings.</p>
+      <div class="grid g4">${inp('Currency', 'crit.currency')}${[0, 1, 2].map(i => inp(`Level ${i + 2} starts at a loss of`, 'crit.fin.' + i, { type: 'number' })).join('')}</div></div>
+      <div class="box"><h3>Recovery tiers</h3><p class="hint">Groups processes by RTO in the report. The limits are this tool's defaults, not taken from a standard.</p>
+      <div class="grid">${[0, 1, 2].map(i => `<div class="stack">${inp('Name', `crit.tiers.${i}.name`)}${durf('RTO up to', `crit.tiers.${i}.max`)}</div>`).join('')}</div></div>`,
+    3: () => `${S.products.map((g, i) => `<div class="card"><div class="cardhead"><h3>${esc(g.name.trim() || 'New product or service')}</h3>${btn('Remove', 'delg', { x: g.id, c: 'small del', label: 'Remove ' + (g.name || 'product or service') })}</div><div class="grid">${inp('Name', `products.${i}.name`)}${inp('Owner', `products.${i}.owner`)}${inp('Customers', `products.${i}.customers`)}${durf('Longest acceptable disruption', `products.${i}.max`)}${inp('Reason', `products.${i}.why`, { area: 1, wide: 1 })}</div></div>`).join('')}${btn('Add product or service', 'addg', { c: S.products.length ? '' : 'go' })}`,
+    4: () => { const p = cur(); if (!p) return `<div class="card"><h3>Build your list</h3><p>Start from common processes and rename them, paste a list from a spreadsheet, or add them one at a time.</p><div class="bar">${btn('Choose from common processes', 'library', { c: 'go' })}${btn('Paste a list', 'paste')}${btn('Add process', 'addp')}</div></div>`; const b = `procs.${S.procs.indexOf(p)}.`;
+      return `<div class="box">${live('procs')}<div class="bar">${btn('Add process', 'addp', { c: 'go' })}${btn('Choose from common processes', 'library')}${btn('Paste a list', 'paste')}</div></div>
+      <div class="card" id="editor"><div class="cardhead"><h3>${esc(pname(p))}</h3><div class="bar">${btn('Copy', 'copyp', { x: p.id, c: 'small', label: 'Copy ' + pname(p) })}${btn('Remove', 'delp', { x: p.id, c: 'small del', label: 'Remove ' + pname(p) })}</div></div>
+      <div class="grid">${inp('Process name', b + 'name', { ph: 'For example: payroll' })}${inp('Department', b + 'dept')}${inp('Accountable owner', b + 'owner')}${inp('Process expert', b + 'expert', { hint: 'Knows the daily work and can judge the impact.' })}
+      ${inp('What the process does', b + 'desc', { area: 1, wide: 1 })}${inp('Input, and where it comes from', b + 'inputs', { ph: 'For example: hours worked, from all departments' })}${inp('Output, and who receives it', b + 'outputs')}${inp('How often and how much', b + 'volume', { ph: 'For example: monthly, 240 payments' })}${inp('Locations', b + 'location')}${inp('Worst time for an outage', b + 'peak', { ph: 'For example: month end' })}${inp('Deadlines set by law or contract', b + 'legal')}
+      <fieldset class="f wide"><legend class="lab">Products and services it supports</legend>${S.products.length ? S.products.map(g => `<label class="check"><input type="checkbox" data-prod="${g.id}"${p.products.includes(g.id) ? ' checked' : ''}>${esc(g.name.trim() || 'Unnamed product or service')}</label>`).join('') : `<p class="hint">None listed yet. ${btnLink('Go to step 3', 3)}</p>`}</fieldset></div></div>`; },
+    5: () => { const p = cur(); if (!p) return need(); const b = `procs.${S.procs.indexOf(p)}.`;
+      return `${picker()}<div class="box"><div class="cardhead"><h3>If "${esc(pname(p))}" stops, how bad is it after…</h3><div class="seg" role="group" aria-label="How to enter ratings"><button type="button" data-a="quick" data-x="" aria-pressed="${!prefs.quick}">Grid</button><button type="button" data-a="quick" data-x="1" aria-pressed="${prefs.quick}">Quick entry</button></div></div>${legend()}
+      ${prefs.quick ? `<p class="hint">For each category, choose when the damage first reaches a level. The tool fills in the grid. Untouched rows count as not rated.</p><div class="scroll"><table class="matrix"><thead><tr><th scope="col">Category</th>${[2, 3, 4].map(l => `<th scope="col">Reaches ${l}, ${esc(lvl(l))}</th>`).join('')}</tr></thead><tbody>${C.K.map(k => { const row = C.H.map(h => p.r[k.id]?.[h.id] || 0), full = row.every(Boolean); return `<tr><th scope="row">${esc(k.name)}</th>${[2, 3, 4].map(l => { const at = row.findIndex(v => v >= l); return `<td><select class="txt" data-quick="${k.id}|${l}" aria-label="${esc(k.name)} reaches level ${l}">${full || at >= 0 ? '' : '<option value="" selected>Not rated</option>'}<option value="never"${full && at < 0 ? ' selected' : ''}>Never</option>${C.H.map((h, i) => `<option value="${i}"${i === at ? ' selected' : ''}>After ${i ? fmt(C.H[i - 1].h) + ' to ' : 'up to '}${fmt(h.h)}</option>`).join('')}</select></td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div>` : ''}
+      <div class="scroll"><table class="matrix"><thead><tr><th scope="col">Category</th>${C.H.map(h => `<th scope="col">${fmt(h.h)}</th>`).join('')}</tr></thead><tbody>
+      ${C.K.map(k => `<tr><th scope="row">${esc(k.name)}</th>${C.H.map(h => { const v = p.r[k.id]?.[h.id] || ''; return `<td><select class="rate" data-r="${k.id}|${h.id}" data-b="${b}r.${k.id}.${h.id}" aria-label="${esc(k.name)}, outage of ${fmt(h.h)}">${opts([1, 2, 3, 4].map(i => [i, i]), v, '–')}</select></td>`; }).join('')}</tr>`).join('')}
+      <tr><th scope="row">Total loss so far, ${esc(S.crit.currency)}<br><span class="hint">Optional</span></th>${C.H.map(h => `<td><input type="number" min="0" step="any" inputmode="decimal" data-del="1" data-b="${b}loss.${h.id}" value="${esc(p.loss[h.id] ?? '')}" aria-label="Total loss after ${fmt(h.h)}"></td>`).join('')}</tr></tbody></table></div>
+      ${prefs.quick ? '' : `<div class="bar">${btn('Fill blanks from the left', 'fill', { c: 'small' })}<span class="hint">Repeats the last rating in each row up to the next one.</span></div>`}
+      <details><summary>What the levels mean</summary>${table(['Category', ...[1, 2, 3, 4].map(i => `${i}, ${lvl(i)}`)], C.K.map(k => `<tr><td><strong>${esc(k.name)}</strong></td>${k.levels.map(l => `<td>${esc(l)}</td>`).join('')}</tr>`))}</details></div>
+      ${live('impact')}
+      <details class="card"${p.cRev || p.cExtra || p.cOnce ? ' open' : ''}><summary>Estimate the financial loss</summary><p class="hint">Daily loss = income per day × share lost for good + extra cost per day. A one-off amount, such as a contract penalty, is added once its deadline has passed.</p><div class="grid g4">${inp(`Income per day, ${S.crit.currency}`, b + 'cRev', { type: 'number' })}${inp('Share lost for good, %', b + 'cShare', { type: 'number', max: 100, hint: 'Leave out what is only delayed.' })}${inp(`Extra cost per day, ${S.crit.currency}`, b + 'cExtra', { type: 'number', hint: 'Overtime, rental, express freight.' })}${inp(`One-off amount, ${S.crit.currency}`, b + 'cOnce', { type: 'number' })}${durf('One-off amount falls due after', b + 'cOnceAt')}</div>${live('loss')}</details>
+      <div class="card"><div class="grid">${inp('Reason for the ratings', b + 'why', { area: 1, wide: 1, hint: 'Name the categories that decide the result, and the volumes or figures behind them.' })}${inp('Worst time for an outage', b + 'peak')}</div></div>
+      <details class="card"${toH(p.ov) != null ? ' open' : ''}><summary>Set a shorter MTPD by hand</summary><p class="hint">For example when a law sets a reporting deadline.</p><div class="grid" style="margin-top:12px">${durf('MTPD', b + 'ov', { q: 'MTPD' })}${inp('Reason', b + 'ovWhy')}</div></details>`; },
+    6: () => { const p = cur(); if (!p) return need(); const b = `procs.${S.procs.indexOf(p)}.`;
+      return `${picker()}${live('target')}<div class="card"><div class="grid">${durf('RTO', b + 'rto', { q: 'RTO', hint: 'From declaring the disruption until the process runs at its minimum level.' })}${durf('Processing time after restart', b + 'run', { hint: 'Only if work has to be finished by a deadline, not just restarted.' })}${inp('Minimum level, % of normal', b + 'mbcoPct', { type: 'number', max: 100, hint: 'Optional. Use it where output can be measured.' })}
+      ${inp('Minimum level of operation (MBCO)', b + 'mbco', { q: 'MBCO', area: 1, wide: 1, ph: 'What continues, and what is suspended' })}${inp('Manual workaround', b + 'workaround', { area: 1, wide: 1, ph: 'How work can go on without the usual systems, and for how long' })}</div></div>`; },
+    7: () => { const p = cur(); if (!p) return need(); const pi = S.procs.indexOf(p), b = `procs.${pi}.`;
+      return `${picker()}<h3>Processes it cannot run without</h3><p class="hint">Only list a process if this one could not reach its minimum level without it. Work in one direction, usually upstream, to avoid loops.</p>
+      ${p.deps.map((d, i) => `<div class="card"><div class="grid">${inp('Process', `${b}deps.${i}.pid`, { sel: S.procs.filter(x => x.id !== p.id).map(x => [x.id, pname(x)]) })}${durf('Can bridge without it for', `${b}deps.${i}.cover`, { q: 'bridge', hint: 'After its own restart, for example from work in stock. Blank means not at all.' })}${inp('Note', `${b}deps.${i}.note`)}</div>${btn('Remove', 'deld', { x: d.id, c: 'small del', label: `Remove process dependency ${i + 1}` })}</div>`).join('')}
+      ${S.procs.length > 1 ? btn('Add process dependency', 'addd') : '<p class="hint">Add a second process in step 4 to record a dependency.</p>'}
+      <h3>Resources it needs at the minimum level</h3>
+      ${p.uses.map((u, i) => { const r = C.resById[u.rid], ub = `${b}uses.${i}.`, data = r && C.R[r.id].isData, count = r && ['People', 'Site or workspace', 'Equipment'].includes(r.cat);
+        return `<div class="card"><div class="grid">${inp('Resource', ub + 'rid', { sel: S.res.map(x => [x.id, `${rname(x)}${x.cat ? ` (${x.cat})` : ''}`]) })}${durf('Needed within', ub + 'rto', { hint: `Blank means the process RTO${C.P[p.id].rto != null ? `, ${fmt(C.P[p.id].rto)}` : ''}.` })}${data ? durf('Data loss accepted (RPO)', ub + 'rpo', { q: 'RPO', hint: 'Enter 0 if no data can be lost.' }) : ''}${inp('Note', ub + 'note')}</div>
+        ${count ? `<details${Object.keys(u.q).length || u.normal ? ' open' : ''}><summary>How many are needed over time</summary><div class="scroll"><table class="matrix"><thead><tr><th scope="col">Normal</th>${C.H.map(h => `<th scope="col">${fmt(h.h)}</th>`).join('')}</tr></thead><tbody><tr><td><input type="number" min="0" step="any" data-b="${ub}normal" value="${esc(u.normal)}" aria-label="Normal number"></td>${C.H.map(h => `<td><input type="number" min="0" step="any" data-del="1" data-b="${ub}q.${h.id}" value="${esc(u.q[h.id] ?? '')}" aria-label="Number needed at ${fmt(h.h)}"></td>`).join('')}</tr></tbody></table></div></details>` : ''}
+        ${btn('Remove from this process', 'delu', { x: u.id, c: 'small del', label: `Remove ${rname(r)} from this process` })}</div>`; }).join('')}
+      <div class="bar">${S.res.length ? btn('Add existing resource', 'addu') : ''}${btn('Add new resource', 'addur', { c: S.res.length ? '' : 'go' })}</div>
+      <div class="box"><h3>Resource register</h3><p class="hint">Shared by all processes. Enter each resource once. Recovery times and alternatives follow in step 8.</p>
+      ${S.res.length ? `<div class="scroll"><table class="matrix"><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Owner</th><th scope="col">Processes</th><th></th></tr></thead><tbody>${S.res.map((r, i) => `<tr><td style="min-width:200px"><input data-b="res.${i}.name" data-res="${r.id}" value="${esc(r.name)}" aria-label="Resource ${i + 1} name"></td><td style="min-width:170px"><select class="txt" data-b="res.${i}.cat" data-redraw="1" aria-label="Resource ${i + 1} category">${opts(BIA.RES_CATS.map(x => [x, x]), r.cat, 'Choose')}</select></td><td style="min-width:160px"><input data-b="res.${i}.owner" value="${esc(r.owner)}" aria-label="Resource ${i + 1} owner"></td><td>${new Set(C.R[r.id].users.map(x => x.pid)).size}</td><td>${btn('Remove', 'delr', { x: r.id, c: 'small del', label: 'Remove ' + rname(r) })}</td></tr>`).join('')}</tbody></table></div>` : '<p>No resources yet.</p>'}</div>`; },
+    8: () => { const list = S.res.map((r, i) => [r, i]).filter(([r]) => C.R[r.id].crit.length);
+      return `${list.length ? `<h3>What can be achieved today</h3>${list.map(([r, i]) => { const b = `res.${i}.`; return `<details class="card"${r.basis && r.alt ? '' : ' open'}><summary>${esc(rname(r))}${r.cat ? `, ${esc(r.cat)}` : ''}</summary><p>Needed within <strong>${fmt(C.R[r.id].rto)}</strong>${C.R[r.id].rpo != null ? `, with at most <strong>${fmt(C.R[r.id].rpo)}</strong> of data lost` : ''}, by ${esc(C.R[r.id].crit.map(x => pname(C.procById[x])).join(', '))}.</p><div class="grid">${inp('How the recovery time is known', b + 'basis', { sel: Object.entries(BIA.BASIS), hint: 'Estimates should be realistic, neither best case nor worst case.' })}${durf('Actual recovery time (RTA)', b + 'rta', { q: 'RTA' })}${C.R[r.id].isData ? durf('Backup or replication every', b + 'backup', { hint: 'Enter 0 for continuous replication.' }) : ''}${inp('Evidence', b + 'evidence', { ph: 'Test report, contract, name of the expert' })}${inp('Last tested', b + 'testDate', { type: 'date' })}${inp('Is there an alternative?', b + 'alt', { q: 'alt', sel: [['yes', 'Yes'], ['no', 'No']] })}${inp('Which alternative', b + 'altDesc')}${inp('Emergency contact', b + 'contact', { ph: 'Role and telephone number' })}${inp('Chosen way to protect or replace it', b + 'strategy', { wide: 1, area: 1, hint: 'Options to consider: ' + esc((BIA.OPTIONS[r.cat] || BIA.OPTIONS.Other).join('. ')) + '.' })}</div></details>`; }).join('')}` : ''}
+      <div class="box">${live('gaps')}</div>
+      <h3>Actions</h3>${S.actions.map((a, i) => `<div class="card"><div class="grid">${inp('Action', `actions.${i}.title`, { wide: 1 })}${inp('Owner', `actions.${i}.owner`)}${inp('Due', `actions.${i}.due`, { type: 'date' })}${inp('Priority', `actions.${i}.pri`, { sel: ['High', 'Medium', 'Low'].map(x => [x, x]), blank: null })}${inp('Status', `actions.${i}.status`, { sel: ['Open', 'In progress', 'Done', 'Risk accepted'].map(x => [x, x]), blank: null })}</div>${btn('Remove', 'dela', { x: a.id, c: 'small del', label: `Remove action ${i + 1}` })}</div>`).join('') || '<p>No actions yet.</p>'}${btn('Add action', 'adda')}`; },
+    9: () => `<div class="box">${live('check')}</div><h3>Management decision</h3><div class="card"><fieldset><legend class="lab">Management has seen and confirms</legend>${['The list of time-critical processes, with their MTPD and RTO', 'The list of resources those processes need', 'The list of resources that are not sufficiently protected', 'The assessment of the risks that follow from the gaps'].map((t, i) => `<label class="check"><input type="checkbox" data-sign="${i}"${S.sign.c[i] ? ' checked' : ''}>${t}</label>`).join('')}</fieldset>
+      <div class="grid">${inp('Name', 'sign.name')}${inp('Role', 'sign.role')}${inp('Date', 'sign.date', { type: 'date' })}${inp('Decision', 'sign.decision', { sel: ['Approved', 'Approved with conditions', 'Returned for rework'].map(x => [x, x]) })}${inp('Conditions or comments', 'sign.notes', { area: 1, wide: 1 })}</div>${live('approve')}</div><p class="hint">This records a decision. It is not an electronic signature. The printed report has a line for one.</p>`,
+    whatif: () => { if (!S.res.length && !S.procs.length) return `<h2>What if something fails?</h2><p>Add processes and resources first. ${btnLink('Go to step 4', 4)}</p>`;
+      const all = [...S.res.map(r => ['r:' + r.id, rname(r)]), ...S.procs.map(p => ['p:' + p.id, pname(p)])]; if (!all.some(([k]) => k === sim.k)) sim.k = (S.res.map(r => [r.id, C.R[r.id].crit.length]).sort((a, b) => b[1] - a[1]).map(([id]) => 'r:' + id)[0]) || all[0][0]; if (!C.H.some(h => h.id === sim.h)) sim.h = C.H[Math.min(2, C.H.length - 1)]?.id || '';
+      return `<h2>What if something fails?</h2><p class="sub">Choose a resource or process and an outage length to see which processes stop, when, and what it costs. Nothing here changes your analysis.</p>
+      <div class="card"><div class="grid"><div class="f"><div class="lrow"><label for="simk">What fails</label></div><select id="simk" data-sim="k"><optgroup label="Resources">${opts(S.res.map(r => ['r:' + r.id, rname(r)]), sim.k)}</optgroup><optgroup label="Processes">${opts(S.procs.map(p => ['p:' + p.id, pname(p)]), sim.k)}</optgroup></select></div><div class="f"><div class="lrow"><label for="simh">For how long</label></div><select id="simh" data-sim="h">${opts(C.H.map(h => [h.id, fmt(h.h)]), sim.h)}</select></div></div></div>${live('sim')}`; },
+    report: () => `<div class="cardhead"><h2>Report</h2><div class="bar">${btn('Export', 'exportdlg', { c: 'go' })}${btn('Print or save as PDF', 'print')}</div></div><div class="seg" role="group" aria-label="Report length"><button type="button" data-a="scope" data-x="full" aria-pressed="${scope === 'full'}">Full report</button><button type="button" data-a="scope" data-x="short" aria-pressed="${scope === 'short'}">Management summary</button></div><div class="box"><div class="report">${report()}</div></div>`,
+    bia: () => `<div class="cardhead"><h2>What is a BIA?</h2>${btn('Print or save as PDF', 'printguide')}</div><p class="sub">A guide for anyone taking part, no background needed.</p><div class="box toc"><h3>On this page</h3><ol>${GUIDE.PARTS.map(([id, t]) => `<li><button type="button" class="lnk" data-a="jump" data-x="${id}">${t}</button></li>`).join('')}</ol></div>${guideParts(true)}<div class="foot">${btn('Overview', 'goto', { x: 'home|' })}${btn('Start with step 1', 'goto', { x: '1|', c: 'go' })}</div>`,
+    method: () => method()
+  };
+
+  const guideParts = screen => GUIDE.PARTS.map(([id, t, h]) => `<section class="${screen ? 'box ' : ''}prose"${screen ? ` id="g-${id}" tabindex="-1"` : ''}><h3>${t}</h3>${h.replace('{{steps}}', () => `<p>This tool follows nine steps, in the order of ISO/TS 22317.</p>${GUIDE.table(['Step', 'Why it matters', 'Result'], STEPS.slice(1).map((s, i) => [`${i + 1}. ${screen ? btnLink(s.t, i + 1) : s.t}`, s.why, s.out]))}`)}</section>`).join('');
+  const method = () => `<h2>Method and sources</h2>
+    <h3>How the tool calculates</h3>
+    ${table(['Result', 'Rule', 'Origin'], [
+      ['MTPD', 'The shortest horizon at which any one category reaches the unacceptable level (worst case).', 'BSI 200-4, 7.2.1'],
+      ['Falling impact', 'Flagged as a contradiction. Damage that has occurred can stay level or grow, never shrink.', 'BSI 200-4, 7.2.1'],
+      ['Longest possible RTO', 'MTPD minus response time, minus processing time where a deadline applies.', 'BSI 200-4, 7.2.1. NIST SP 800-34, 3.2: the RTO must normally be shorter than the MTD'],
+      ['Suggested RTO', 'The longest possible RTO minus a buffer, rounded down.', 'The buffer is recommended by BSI 200-4. Its size is this tool\'s default'],
+      ['Time-critical by dependency', 'A process that a time-critical process cannot run without becomes time-critical too. Its RTO is checked against the dependent process plus any time that can be bridged.', 'BSI 200-4, 7.2.2'],
+      ['Resource RTO and RPO', 'The strictest value among the time-critical processes that use the resource.', 'BSI 200-4, 7.2.3'],
+      ['RPO', 'Set separately. It is not derived from the MTPD or RTO.', 'BSI 200-4, 7.2.3. NIST SP 800-34, 3.2'],
+      ['Gap', 'Actual recovery time longer than the RTO, or backup interval longer than the RPO. Unknown values stay unknown and count as gaps.', 'BSI 200-4, 8.2'],
+      ['Single point of failure', 'A resource that a time-critical process needs and that has no alternative.', 'Simplified from BSI 200-4, 7.2.4'],
+      ['Shared reliance', 'A resource that three or more time-critical processes need.', 'Idea from BSI 200-4, 7.2.4. The number three is this tool\'s choice'],
+      ['Recovery order', 'By RTO, then MTPD, then impact at the first horizon. At equal RTO, a process that another one needs goes first.', 'This tool\'s rule'],
+      ['Loss estimate', 'Days of outage × (income per day × share lost for good + extra cost per day), plus a one-off amount once its deadline has passed.', 'This tool\'s formula. The kinds of loss follow Ready.gov'],
+      ['What if something fails', 'Follows the recorded dependencies from the failed item. A dependent process stops when its bridging time runs out. The limit is the time it stops plus its MTPD.', 'This tool\'s model'],
+      ['Options to consider', 'Common ways to protect or replace each kind of resource.', 'General practice, not taken from a standard'],
+      ['Recovery tiers', 'Groups by RTO with limits you can change.', 'This tool\'s convention']
+    ].map(r => `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td>${r[2]}</td></tr>`))}
+    <h3>Terms</h3>${table(['Term', 'Meaning'], [['MTPD', 'Maximum tolerable period of disruption. How long a process can be down before the damage becomes unacceptable. NIST uses MTD, maximum tolerable downtime, for a closely related measure.'], ['RTO', 'Recovery time objective. The target time for getting a process or resource running again.'], ['MBCO', 'Minimum business continuity objective. The reduced level of operation that is good enough during a disruption.'], ['RPO', 'Recovery point objective. How old the recovered data may be.'], ['RTA', 'Recovery time actual. How long recovery really takes, best shown by a test.']].map(r => `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td></tr>`))}
+    <h3>Sources</h3><ul>
+      <li><a href="https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/BSI_Standards/standard_200_4.pdf?__blob=publicationFile&amp;v=8" rel="noreferrer">BSI Standard 200-4, Business Continuity Management</a> (German). Chapters 7 and 8 were read in full text and are the main basis for the rules above.</li>
+      <li><a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-34r1.pdf" rel="noreferrer">NIST SP 800-34 Rev. 1, Contingency Planning Guide</a>. Section 3.2.</li>
+      <li><a href="https://www.iso.org/standard/79000.html" rel="noreferrer">ISO/TS 22317:2021, Guidelines for business impact analysis</a>. Checked against the public preview only.</li>
+      <li><a href="https://www.iso.org/standard/75106.html" rel="noreferrer">ISO 22301:2019</a>, clause 8.2.2, with Amendment 1:2024. The standard is sold, not public. Checked against published summaries only. A new edition was in draft in December 2026, so check for changes when it appears.</li>
+      <li><a href="https://www.ready.gov/business/planning/impact-analysis" rel="noreferrer">Ready.gov, Business Impact Analysis</a>. Timing and duration of a disruption.</li></ul>
+    <h3>Limits</h3><p>The tool supports a BIA. It does not make an organisation compliant with any standard, and it does not replace a risk assessment, which looks at causes, while the BIA looks at consequences.</p>`;
+
+  /* ----- Report ----- */
+  const kv = rows => `<table class="kv"><tbody>${rows.filter(r => r[1] !== '' && r[1] != null).map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td class="pre">${esc(v)}</td></tr>`).join('')}</tbody></table>`;
+  function report(which = scope) {
+    const full = which === 'full'; let no2 = 0;
+    const s = S.scope, crit = C.order, e = C.findings.filter(f => f.sev === 'error' && f.step !== 9), t = C.findings.filter(f => f.sev === 'todo' && f.step !== 9), first = C.order[0];
+    const no = k => C.gaps.filter(g => g.kind === k).length, unsettled = S.procs.filter(p => C.P[p.id].status === 'open').length;
+    const sum = [`${plural(S.procs.length, 'process was', 'processes were')} analysed. ${crit.length} ${crit.length === 1 ? 'is' : 'are'} time-critical${unsettled ? `, and ${unsettled} ${unsettled === 1 ? 'is' : 'are'} not settled yet` : ''}.`,
+      first && C.P[first].rto != null && `${pname(C.procById[first])} has to recover first, within ${fmt(C.P[first].rto)}.`,
+      no('rto') && `${plural(no('rto'), 'resource')} cannot be recovered in time today.`, no('rpo') && `${plural(no('rpo'), 'resource')} would lose more data than accepted.`,
+      no('spof') && `${plural(no('spof'), 'resource is a single point of failure', 'resources are single points of failure')}.`, no('rtaq') && `For ${plural(no('rtaq'), 'resource')} the actual recovery time is unknown.`,
+      no('test') && `${plural(no('test'), 'recovery time meets', 'recovery times meet')} the target on paper but ${no('test') === 1 ? 'has' : 'have'} not been tested.`].filter(Boolean);
+    const html = `<div><p class="rtitle">${esc(s.title || 'Business impact analysis')}</p><p>${esc(s.org)}${full ? '' : `${s.org ? '. ' : ''}Management summary`}</p>
+      <p>${C.approved && !C.stale ? tag(S.sign.decision === 'Returned for rework' ? 'todo' : 'ok', S.sign.decision) : tag('todo', C.stale ? 'Changed since approval' : 'Draft, not approved')}${e.length ? ' ' + tag('bad', plural(e.length, 'contradiction') + ' open') : ''}${t.length ? ' ' + tag('todo', plural(t.length, 'missing item')) : ''}</p>
+      ${kv([['Version', s.version], ['BIA lead', s.lead], ['Sponsor', s.sponsor], ['Period of analysis', s.start || s.end ? `${s.start ? fdate(s.start) : '–'} to ${s.end ? fdate(s.end) : '–'}` : ''], ['Next review', s.nextReview ? fdate(s.nextReview) : ''], ['Collected by', s.method], ['In scope', s.inScope], ['Out of scope', s.outScope], ['Assumptions', s.assumptions]])}</div>
+      <h2>1. Summary</h2><ul>${sum.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <h2>2. Recovery order</h2>${crit.length ? timeline(crit) + orderTable(false) : '<p>No time-critical process so far.</p>'}
+      <h2>3. Worst impact by length of outage</h2>${S.procs.length ? `${legend()}${heat([...crit, ...S.procs.filter(p => !C.P[p.id].critical).map(p => p.id)], false)}` : '<p>No processes.</p>'}
+      ${!full ? '' : S.products.length ? `<h2>4. Products and services</h2>${table(['Name', 'Owner', 'Customers', ['Longest acceptable disruption', 'n'], 'Processes'], S.products.map(g => `<tr><td>${esc(g.name)}</td><td>${esc(g.owner)}</td><td>${esc(g.customers)}</td><td class="n">${fmt(toH(g.max))}</td><td>${S.procs.filter(p => p.products.includes(g.id)).map(p => esc(pname(p))).join(', ')}</td></tr>`))}` : '<h2>4. Products and services</h2><p>None listed.</p>'}
+      ${full ? `<h2>5. Resources: targets against reality</h2>${S.res.some(r => C.R[r.id].crit.length) ? gapTable() : '<p>None recorded.</p>'}
+      ${people() ? `<h3>People, workspace and equipment needed over time</h3><p class="hint">Added up over the time-critical processes. If the same people serve several processes, the real need is lower.</p>${people()}` : ''}` : ''}
+      <h2>6. Gaps and actions</h2>${C.gaps.length ? `<ul>${C.gaps.map(g => `<li>${esc(g.msg)}</li>`).join('')}</ul>` : '<p>No gaps found in the recorded resources.</p>'}
+      ${S.res.some(q => q.strategy.trim() && C.R[q.id].crit.length) ? `<h3>Chosen protection</h3>${table(['Resource', 'Way to protect or replace it', 'Emergency contact'], S.res.filter(q => q.strategy.trim() && C.R[q.id].crit.length).map(q => `<tr><td>${esc(rname(q))}</td><td class="pre">${esc(q.strategy)}</td><td>${esc(q.contact) || '–'}</td></tr>`))}<h3>Actions</h3>` : ''}
+      ${S.actions.length ? table(['Action', 'Owner', 'Due', 'Priority', 'Status'], S.actions.map(a => `<tr><td>${esc(a.title)}</td><td>${esc(a.owner) || '–'}</td><td class="nw">${fdate(a.due)}</td><td>${esc(a.pri)}</td><td>${esc(a.status)}</td></tr>`)) : '<p>No actions recorded.</p>'}
+      ${full ? `<h2>7. Process details</h2>${[...crit, ...S.procs.filter(p => !C.P[p.id].critical).map(p => p.id)].map(id => { const p = C.procById[id], c = C.P[id], L = C.H.filter(h => p.loss[h.id] !== undefined && p.loss[h.id] !== '');
+        return `<h3>${esc(pname(p))}</h3><p>${statusTag(c)}</p>${kv([['Owner', p.owner], ['Department', p.dept], ['Expert', p.expert], ['Description', p.desc], ['Input', p.inputs], ['Output', p.outputs], ['How often and how much', p.volume], ['Location', p.location], ['Worst time', p.peak], ['Deadlines', p.legal], ['MTPD', c.own ? fmt(c.mtpd) + (c.src === 'set' ? `, set by hand: ${p.ovWhy}` : `, driven by ${c.drivers.join(', ')}`) + (c.settled ? '' : ' (provisional)') : c.settled ? 'Not reached' : 'Not settled'], ['Reason', p.why], ['RTO', c.rto != null ? fmt(c.rto) : ''], ['Minimum level', [p.mbcoPct && p.mbcoPct + '%', p.mbco].filter(Boolean).join('. ')], ['Workaround', p.workaround], ['Cannot run without', p.deps.filter(d => d.pid).map(d => pname(C.procById[d.pid]) + (toH(d.cover) ? ` (can bridge ${fmt(toH(d.cover))})` : '')).join(', ')], ['Resources', p.uses.filter(u => u.rid).map(u => rname(C.resById[u.rid]) + (C.R[u.rid].isData && toH(u.rpo) != null ? ` (RPO ${fmt(toH(u.rpo))})` : '')).join(', ')], ['Total loss after', L.map(h => `${fmt(h.h)}: ${Number(p.loss[h.id]).toLocaleString('en')}`).join('; ') + (L.length ? ' ' + S.crit.currency : '')]])}
+        ${c.rated ? '<div class="keep">' + table(['Impact', ...C.H.map(h => [fmt(h.h), 'c'])], C.K.map(k => `<tr><td>${esc(k.name)}</td>${C.H.map(h => { const v = p.r[k.id]?.[h.id]; return `<td class="lv ${v ? 'v' + v : 'lv0'}">${v || '–'}</td>`; }).join('')}</tr>`)) + '</div>' : ''}`; }).join('') || '<p>No processes.</p>'}
+      <h2>8. Criteria</h2><p>Damage is unacceptable from level ${S.crit.intolerable}, ${esc(lvl(S.crit.intolerable))}. Time to detect and declare: ${fmt(C.resp)}. Buffer: ${esc(S.crit.bufferPct || 0)}% of the MTPD.</p>
+      ${table(['Category', ...[1, 2, 3, 4].map(i => `${i}, ${lvl(i)}`)], C.K.map(k => `<tr><td>${esc(k.name)}</td>${k.levels.map(l => `<td>${esc(l)}</td>`).join('')}</tr>`))}
+      ${e.length + t.length ? `<h2>9. Open points in this analysis</h2><ul>${[...e, ...t].map(f => `<li>${f.sev === 'error' ? 'Contradiction' : 'Missing'}: ${esc(f.msg)}</li>`).join('')}</ul>` : ''}` : ''}
+      <div class="keep"><h2>Management decision</h2>${C.approved && !C.stale ? kv([['Decision', S.sign.decision], ['Name', S.sign.name], ['Role', S.sign.role], ['Date', fdate(S.sign.date)], ['Comments', S.sign.notes]]) : '<p>No current decision recorded.</p>'}<table style="margin-top:36px"><tbody><tr><td style="border:0;border-top:1px solid">Name and role</td><td style="border:0;border-top:1px solid">Signature</td><td style="border:0;border-top:1px solid">Date</td></tr></tbody></table></div>`;
+    return html.replace(/<h2>\d+\. /g, () => `<h2>${++no2}. `);
+  }
+  const sheet = () => { const blank = (n, c) => Array.from({ length: n }, () => `<tr>${'<td></td>'.repeat(c)}</tr>`); const line = (t, n = 1) => `<h4 style="margin-top:14px">${t}</h4>${'<div class="line"></div>'.repeat(n)}`;
+    return `<div class="report sheet"><p class="rtitle">BIA questionnaire</p><p>${esc(S.scope.org)}</p><p>One copy for each process. Assume the outage starts at the worst time. Times are elapsed time, not working hours.</p>
+    ${line('Process')}${line('Owner and process expert')}${line('What it does, and for whom', 2)}${line('Worst time for an outage, and deadlines set by law or contract')}
+    <h2>If the process stops, how bad is it after…</h2><p>Enter 1 to 4. Ratings can stay level or rise from left to right.</p>${table(['Category', ...C.H.map(h => fmt(h.h))], [...C.K.map(k => k.name), `Total loss so far, ${S.crit.currency}`].map(n => `<tr><th scope="row">${esc(n)}</th>${'<td></td>'.repeat(C.H.length)}</tr>`), 'blank')}
+    ${table(['Level', ...C.K.map(k => k.name)], [0, 1, 2, 3].map(i => `<tr><td>${i + 1}, ${esc(S.crit.levelNames[i])}</td>${C.K.map(k => `<td>${esc(k.levels[i])}</td>`).join('')}</tr>`))}
+    ${line('Reason for the ratings', 3)}${line('Longest tolerable outage and target recovery time (RTO)')}${line('Minimum level of operation: what continues, what is suspended', 2)}${line('Manual workaround', 2)}
+    <h2>What it needs at the minimum level</h2>${table(['Other processes it cannot run without', 'Can bridge without it for'], blank(3, 2), 'blank')}
+    ${table(['People, systems, data, suppliers, sites, equipment', 'How many', 'Needed within', 'Data loss accepted', 'Alternative', 'Recovery takes today', 'Known from'], blank(8, 7), 'blank')}
+    ${line('Completed by, and date')}</div>`; };
+
+  /* ----- Drawing ----- */
+  const NAV = [['home', 'Overview'], ['bia', 'What is a BIA?'], ...STEPS.slice(1).map((s, i) => [String(i + 1), s.t]), ['whatif', 'What if something fails?'], ['report', 'Report'], ['method', 'Method and sources']];
+  const drawNav = () => { const n = $('nav'), sd = $('.side'), y = sd.scrollTop, x = n.scrollLeft, done = C.steps.filter(s => s === 'done').length;
+    n.innerHTML = NAV.map(([k, t]) => { const i = Number(k), st = i ? C.steps[i] : ''; return `${k === '1' ? '<h2>Steps</h2>' : k === 'whatif' ? '<h2>Results</h2>' : ''}<button type="button" data-a="goto" data-x="${k}|"${k === view ? ' aria-current="page"' : ''}>${i ? `<span class="dot ${st}" aria-hidden="true">${st === 'done' ? '✓' : st === 'error' ? '!' : i}</span>` : '<span></span>'}<span>${esc(t)}${i ? `<span class="sr">, step ${i}, ${STATE[st]}</span>` : ''}</span></button>`; }).join('');
+    sd.scrollTop = y; n.scrollLeft = x; $('.prog').innerHTML = `${done} of 9 steps complete<i><b style="width:${done / 9 * 100}%"></b></i>`; };
+  const mark = () => { const p = cur(), c = p && C.P[p.id]; $$('select.rate').forEach(e => { e.className = 'rate' + (e.value ? ' v' + e.value : '') + (c?.drops.includes(e.dataset.r) ? ' drop' : ''); e.toggleAttribute('aria-invalid', !!c?.drops.includes(e.dataset.r)); }); };
+  const title = () => { $('#orgname').textContent = [S.scope.org, S.scope.title].filter(Boolean).join(', ') || 'Criticality and continuity assessment'; };
+  const refresh = () => { C = BIA.calc(S); const a = document.activeElement; $$('[data-live]').forEach(e => { if (!e.contains(a) || a === document.body) e.innerHTML = LIVE[e.dataset.live](); }); drawNav(); mark(); title(); };
+  const draw = focus => {
+    C = BIA.calc(S); seq = 0; if (!S.procs.some(p => p.id === pid)) pid = S.procs[0]?.id || '';
+    const i = Number(view), m = $('main');
+    m.innerHTML = i ? `<div><h2>Step ${i}. ${STEPS[i].t}</h2><p class="sub">${STEPS[i].s}</p></div>${how(i)}${PAGES[i]()}<div data-live="issues" class="box">${i === 9 ? '' : LIVE.issues()}</div><div class="foot">${btn(i === 1 ? 'Overview' : 'Back', 'goto', { x: (i === 1 ? 'home' : i - 1) + '|' })}${btn(i === 9 ? 'Open the report' : 'Next: ' + STEPS[i + 1].t, 'goto', { x: (i === 9 ? 'report' : i + 1) + '|', c: 'go' })}</div>` : PAGES[view]();
+    drawNav(); mark(); title(); document.title = (i ? `Step ${i}. ${STEPS[i].t}` : NAV.find(n => n[0] === view)[1]) + ' | BIA tool';
+    if (i === 9) $('[data-live=issues]')?.remove();
+    $('#pop').hidden = true; if (focus) (typeof focus === 'string' ? $(focus) : m)?.focus({ preventScroll: focus === true });
+  };
+  LIVE.issues = (f => () => Number(view) === 9 ? '' : f())(LIVE.issues);
+  $('main').addEventListener('toggle', e => { if (e.target.matches('.guide')) { prefs.guide = e.target.open; keep(); } }, true);
+  const go = (v, id) => { if (id && S.procs.some(p => p.id === id)) pid = id; view = PAGES[v] ? String(v) : 'home'; try { history.replaceState(null, '', '#' + view); } catch { /* not allowed for some local files */ } draw(true); window.scrollTo({ top: 0, behavior: 'instant' }); if (v == 4 && id) $('#editor')?.scrollIntoView({ block: 'start' }); };
+
+  /* ----- Saving ----- */
+  let timer = 0, dirty = false;
+  const status = (t, bad) => { const e = $('#status'); e.textContent = t; e.classList.toggle('bad', !!bad); };
+  const save = () => { clearTimeout(timer); if (!dirty || paused) return; S.updated = new Date().toISOString(); try { localStorage.setItem(KEY, JSON.stringify(S)); dirty = false; status('Saved at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); } catch { status('Not saved. Download a backup now.', true); } };
+  const touch = () => { dirty = true; if (paused) return; clearTimeout(timer); timer = setTimeout(save, 300); };
+  let undo = null;
+  const snap = () => { undo = JSON.stringify(S); };
+  const toast = (t, withUndo) => { const e = $('#toast'); e.innerHTML = `<span>${esc(t)}</span>${withUndo ? '<button type="button" data-a="undo">Undo</button>' : ''}<button type="button" data-a="closetoast">Close</button>`; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, withUndo ? 15000 : 6000); };
+  /* Make a change that can be undone, then redraw */
+  const change = (fn, msg) => { snap(); fn(); touch(); draw(); if (msg) toast(msg, true); };
+  const plain = (fn, focus) => { fn(); touch(); draw(focus); };
+  const ask = (t, body, yesText) => new Promise(res => { const d = $('dialog'); d.innerHTML = `<h3>${esc(t)}</h3><p>${esc(body)}</p><div class="bar end"><button type="button" class="b" value="">Cancel</button><button type="button" class="b go" value="1">${esc(yesText)}</button></div>`; d.returnValue = ''; d.onclick = e => { if (e.target.matches('button')) d.close(e.target.value); }; d.onclose = () => res(d.returnValue === '1'); d.showModal(); });
+  const replace = (next, msg) => { snap(); S = next; pid = ''; touch(); save(); go('home'); toast(msg, true); };
+
+  /* ----- Files ----- */
+  const down = (name, data, type) => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([data], { type })); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); };
+  const fname = ext => `BIA_${(S.scope.org || 'backup').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'backup'}_${isoDate(new Date())}${ext}`;
+  /* A leading = + - @ would run as a formula when the file is opened in a spreadsheet */
+  const cell = v => { let s = String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csv = rows => '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  const hr = h => h == null ? '' : Math.round(h * 10000) / 10000, num = v => v === '' ? '' : Number(v);
+  const KIND = { rto: 'Too slow', rpo: 'Data loss', spof: 'Single point', rtaq: 'Unknown', rpoq: 'Unknown', test: 'Untested', conc: 'Shared' };
+  const DATA = {
+    processes: () => [['Recovery order', 'Process', 'Department', 'Owner', 'Expert', 'Status', 'MTPD (hours)', 'RTO (hours)', 'Tier', 'Minimum level (%)', 'Minimum level', 'Deciding categories', 'Reason', 'Worst time', 'Deadlines', 'Workaround', 'Cannot run without', 'Products and services', 'Description', 'Input', 'Output', 'How often and how much', 'Location'], ...[...C.order, ...S.procs.filter(p => !C.P[p.id].critical).map(p => p.id)].map(id => { const p = C.procById[id], c = C.P[id]; return [c.critical ? C.order.indexOf(id) + 1 : '', p.name, p.dept, p.owner, p.expert, { critical: 'Time-critical', not: 'Not time-critical', open: 'Not settled' }[c.status], hr(c.mtpd), hr(c.rto), c.tier || '', num(p.mbcoPct), p.mbco, c.drivers.join('; '), p.why, p.peak, p.legal, p.workaround, p.deps.map(d => C.procById[d.pid]?.name).filter(Boolean).join('; '), p.products.map(g => S.products.find(q => q.id === g)?.name).join('; '), p.desc, p.inputs, p.outputs, p.volume, p.location]; })],
+    impact: () => [['Process', 'Category', ...C.H.map(h => fmt(h.h))], ...S.procs.flatMap(p => [...C.K.map(k => [p.name, k.name, ...C.H.map(h => p.r[k.id]?.[h.id] ?? '')]), [p.name, 'Worst case', ...C.P[p.id].worst.map(v => v || '')]])],
+    losses: () => [['Process', ...C.H.map(h => `After ${fmt(h.h)} (${S.crit.currency})`)], ...S.procs.map(p => [p.name, ...C.H.map(h => num(p.loss[h.id] ?? ''))])],
+    resources: () => [['Resource', 'Category', 'Owner', 'Time-critical processes', 'Needed RTO (hours)', 'Actual recovery time (hours)', 'RTO met', 'Needed RPO (hours)', 'Backup interval (hours)', 'RPO met', 'Known from', 'Evidence', 'Last tested', 'Alternative', 'Single point of failure', 'Protection', 'Emergency contact'], ...S.res.map(r => { const c = C.R[r.id]; return [r.name, r.cat, r.owner, c.crit.map(q => pname(C.procById[q])).join('; '), hr(c.rto), hr(c.rta), c.rtoOk, hr(c.rpo), c.isData ? hr(c.backup) : '', c.rpoOk, BIA.BASIS[r.basis] || '', r.evidence, r.testDate, r.alt === 'yes' ? r.altDesc || 'yes' : r.alt, c.spof ? 'yes' : 'no', r.strategy, r.contact]; })],
+    needs: () => [['Process', 'Kind', 'Needs', 'Needed within (hours)', 'RPO (hours)', 'Can bridge (hours)', 'Normal number', ...C.H.map(h => 'Number at ' + fmt(h.h)), 'Note'], ...S.procs.flatMap(p => [...p.deps.filter(d => d.pid).map(d => [p.name, 'Process', pname(C.procById[d.pid]), '', '', hr(toH(d.cover)), '', ...C.H.map(() => ''), d.note]), ...p.uses.filter(u => u.rid).map(u => [p.name, 'Resource', rname(C.resById[u.rid]), hr(toH(u.rto) ?? C.P[p.id].rto), C.R[u.rid].isData ? hr(toH(u.rpo)) : '', '', num(u.normal), ...C.H.map(h => num(u.q[h.id] ?? '')), u.note])])],
+    gaps: () => [['Resource', 'Kind', 'Gap', 'Action recorded'], ...C.gaps.map(g => [rname(C.resById[g.rid]), KIND[g.kind], g.msg, S.actions.some(a => a.key === g.key) ? 'yes' : 'no'])],
+    actions: () => [['Action', 'Owner', 'Due', 'Priority', 'Status'], ...S.actions.map(a => [a.title, a.owner, a.due, a.pri, a.status])],
+    products: () => [['Product or service', 'Owner', 'Customers', 'Longest acceptable disruption (hours)', 'Reason', 'Processes'], ...S.products.map(g => [g.name, g.owner, g.customers, hr(toH(g.max)), g.why, S.procs.filter(p => p.products.includes(g.id)).map(pname).join('; ')])],
+    criteria: () => [['Category', ...[1, 2, 3, 4].map(i => `${i}, ${lvl(i)}`)], ...C.K.map(k => [k.name, ...k.levels])]
+  };
+  const workbook = () => {
+    const wide = { Description: 40, Reason: 44, 'Minimum level': 40, Workaround: 34, Gap: 70, Action: 60, Protection: 40, Evidence: 28, Note: 30, 'Time-critical processes': 34, 'Cannot run without': 28, Processes: 40 };
+    const sheet = (name, key) => { const rows = DATA[key](), hd = rows[0], bad = { no: 'bad', unknown: 'todo', yes: 'ok' };
+      return { name, widths: hd.map((h, i) => wide[h] || (i === 0 ? 30 : key === 'criteria' ? 36 : /^\d|^Number|hours|%/.test(h) ? 13 : 20)), rows: [hd.map(v => ({ v, s: 'head' })), ...rows.slice(1).map(r => r.map((v, i) => key === 'impact' && i > 1 ? { v, s: v ? 'l' + v : '' } : / met$/.test(hd[i]) && v ? { v: { yes: 'Yes', no: 'No', unknown: 'Unknown' }[v], s: bad[v] } : hd[i] === 'Single point of failure' && v === 'yes' ? { v: 'Yes', s: 'bad' } : v))] }; };
+    const F = C.findings.filter(f => f.step !== 9), s = S.scope, info = [['Organisation', s.org], ['Version', s.version], ['BIA lead', s.lead], ['Management sponsor', s.sponsor], ['Start', s.start], ['End', s.end], ['Next review', s.nextReview], ['Collected by', s.method], ['In scope', s.inScope], ['Out of scope', s.outScope], ['Assumptions', s.assumptions], ['Status', C.approved && !C.stale ? `${S.sign.decision}, ${S.sign.name}, ${S.sign.date}` : C.stale ? 'Changed since approval' : 'Draft, not approved'], [], ['Processes', S.procs.length], ['Time-critical processes', C.order.length], ['Resources', S.res.length], ['Gaps', C.gaps.length], ['Contradictions in the analysis', F.filter(f => f.sev === 'error').length], ['Missing items', F.filter(f => f.sev === 'todo').length], [], ['Unacceptable from level', S.crit.intolerable], ['Time to detect and declare (hours)', hr(C.resp)], ['Buffer (% of the MTPD)', num(S.crit.bufferPct)], [], ['Exported', isoDate(new Date())], ['Note', 'All figures are values calculated by the BIA tool. They do not recalculate if you change a cell.']];
+    return OFFICE.xlsx(s.title || 'Business impact analysis', [{ name: 'Summary', widths: [36, 90], freeze: false, rows: [[{ v: s.title || 'Business impact analysis', s: 'title' }], [], ...info] }, sheet('Processes', 'processes'), sheet('Impact', 'impact'), sheet('Losses', 'losses'), sheet('Needs', 'needs'), sheet('Resources', 'resources'), sheet('Gaps', 'gaps'), sheet('Actions', 'actions'), sheet('Products', 'products'), sheet('Criteria', 'criteria')]);
+  };
+  const reportNode = () => { const t = document.createElement('template'); t.innerHTML = report(); return t.content; };
+  const webpage = () => `<!DOCTYPE html>\n<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>${esc(S.scope.title || 'Business impact analysis')}</title><style>${$('style').textContent}\n#print { display: block; } @media screen { #print { max-width: 1040px; margin: 32px auto; padding: 32px; background: #fff; border-radius: 14px; } }</style></head><body><div id="print"><div class="report">${report()}</div></div></body></html>`;
+  const MIME = 'application/vnd.openxmlformats-officedocument.';
+  const EXPORT = {
+    pdf: () => print(`<div class="report">${report()}</div>`),
+    word: () => down(fname('.docx'), OFFICE.docx(S.scope.title || 'Business impact analysis', reportNode()), MIME + 'wordprocessingml.document'),
+    excel: () => down(fname('.xlsx'), workbook(), MIME + 'spreadsheetml.sheet'),
+    web: () => down(fname('.html'), webpage(), 'text/html;charset=utf-8'),
+    csv: () => down(fname('_csv.zip'), OFFICE.zip(Object.entries(DATA).map(([k, f]) => [k + '.csv', csv(f())])), 'application/zip'),
+    json: () => ACT.export()
+  };
+  const modal = html => { const d = $('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); return d; };
+  const print = (html, name) => { $('#print').innerHTML = html; $('#print').dataset.ready = '1'; const t = document.title; document.title = name || fname(''); window.print(); document.title = t; };
+  const gapAction = g => ({ ...BIA.newAction(), title: g.action, owner: S.res.find(r => r.id === g.rid)?.owner || '', pri: ['rto', 'rpo', 'spof'].includes(g.kind) ? 'High' : 'Medium', key: g.key });
+
+  /* ----- Button actions ----- */
+  const ACT = {
+    goto: x => { const [v, id] = x.split('|'); go(v, id); },
+    prevp: () => { const i = S.procs.indexOf(cur()); pid = S.procs[(i - 1 + S.procs.length) % S.procs.length].id; draw('#pick'); },
+    nextp: () => { const i = S.procs.indexOf(cur()); pid = S.procs[(i + 1) % S.procs.length].id; draw('#pick'); },
+    addh: () => plain(() => { const l = Math.max(0, ...S.crit.horizons.map(h => toH(h) || 0)); S.crit.horizons.push({ id: uid('h'), ...dur(Math.round(l * 2 / 24) || 1, 'd') }); }),
+    delh: i => { const h = S.crit.horizons[i]; change(() => { S.crit.horizons.splice(i, 1); S.procs.forEach(p => { Object.values(p.r).forEach(r => delete r[h.id]); delete p.loss[h.id]; p.uses.forEach(u => delete u.q[h.id]); }); }, 'Horizon and its ratings removed.'); },
+    addc: () => plain(() => S.crit.cats.push({ id: uid('c'), name: '', levels: ['', '', '', ''] })),
+    delc: i => { const k = S.crit.cats[i]; change(() => { S.crit.cats.splice(i, 1); S.procs.forEach(p => delete p.r[k.id]); }, 'Category and its ratings removed.'); },
+    addg: () => plain(() => S.products.push(BIA.newProduct()), `[data-b="products.${S.products.length}.name"]`),
+    delg: id => change(() => { S.products = S.products.filter(g => g.id !== id); S.procs.forEach(p => { p.products = p.products.filter(x => x !== id); }); }, 'Product or service removed.'),
+    addp: () => { const p = BIA.newProc(); pid = p.id; plain(() => S.procs.push(p), `[data-b="procs.${S.procs.length}.name"]`); },
+    copyp: id => { const p = JSON.parse(JSON.stringify(C.procById[id])); p.id = uid('p'); p.name = p.name + ' (copy)'; p.deps.forEach(d => { d.id = uid('d'); }); p.uses.forEach(u => { u.id = uid('u'); }); pid = p.id; plain(() => S.procs.push(p), `[data-b="procs.${S.procs.length}.name"]`); },
+    delp: id => change(() => { S.procs = S.procs.filter(p => p.id !== id); S.procs.forEach(p => { p.deps = p.deps.filter(d => d.pid !== id); }); }, 'Process removed.'),
+    fill: () => change(() => { const p = cur(); C.K.forEach(k => { let last = 0; C.H.forEach(h => { const v = p.r[k.id]?.[h.id]; if (v) last = v; else if (last) p.r[k.id][h.id] = last; }); }); }, 'Blanks filled. Check that each rating is right.'),
+    userto: h => plain(() => { h = Number(h); cur().rto = h < 1 ? dur(Math.round(h * 60), 'm') : h % 24 === 0 ? dur(h / 24, 'd') : dur(Math.round(h * 1e4) / 1e4, 'h'); }),
+    addd: () => plain(() => cur().deps.push(BIA.newDep())), deld: id => change(() => { cur().deps = cur().deps.filter(d => d.id !== id); }, 'Dependency removed.'),
+    addu: () => plain(() => cur().uses.push(BIA.newUse())),
+    addur: () => { const r = BIA.newRes(); plain(() => { S.res.push(r); cur().uses.push({ ...BIA.newUse(), rid: r.id }); }, `[data-res="${r.id}"]`); },
+    delu: id => change(() => { cur().uses = cur().uses.filter(u => u.id !== id); }, 'Resource removed from this process.'),
+    delr: id => change(() => { S.res = S.res.filter(r => r.id !== id); S.procs.forEach(p => { p.uses = p.uses.filter(u => u.rid !== id); }); }, 'Resource removed from the register and from all processes.'),
+    adda: () => plain(() => S.actions.push(BIA.newAction()), `[data-b="actions.${S.actions.length}.title"]`), dela: id => change(() => { S.actions = S.actions.filter(a => a.id !== id); }, 'Action removed.'),
+    gapadd: k => plain(() => S.actions.push(gapAction(C.gaps.find(g => g.key === k)))),
+    gapall: () => change(() => C.gaps.filter(g => !S.actions.some(a => a.key === g.key)).forEach(g => S.actions.push(gapAction(g))), 'Actions added. Give each one a due date.'),
+    approve: () => plain(() => { S.sign.fp = BIA.fingerprint(S); S.sign.at = new Date().toISOString(); S.sign.open = C.findings.filter(f => f.sev === 'todo' && f.step !== 9).length; }),
+    v1: () => { try { const p = BIA.fromV1(JSON.parse(localStorage.getItem(OLD))); change(() => { S.procs.push(p); pid = p.id; }); go(5, p.id); toast('Added. The earlier entry itself is unchanged.', true); } catch { toast('The earlier entry could not be read.'); } },
+    example: async () => { if (S.procs.length || S.scope.org || S.products.length ? await ask('Replace your data with the example?', 'Your current analysis is removed from this browser. Download a backup first if you need it.', 'Load example') : true) replace(exampleData(), 'Example loaded. All of it is fictional.'); },
+    reset: async () => { if (await ask('Delete everything?', 'This removes the saved analysis from this browser. Download a backup first if you need it.', 'Delete')) replace(fresh(), 'Everything deleted.'); },
+    undo: () => { if (!undo) return; const now = JSON.stringify(S); S = JSON.parse(undo); undo = now; touch(); draw(); toast('Undone.'); },
+    closetoast: () => { $('#toast').hidden = true; },
+    export: () => { save(); down(fname('.json'), JSON.stringify(S, null, 1), 'application/json'); }, import: () => $('#file').click(),
+    print: () => EXPORT.pdf(), sheet: () => print(sheet()), printguide: () => print(`<div class="report"><p class="rtitle">What is a business impact analysis?</p>${guideParts(false)}</div>`, 'What is a BIA'),
+    jump: id => { const e = $('#g-' + id); e.scrollIntoView({ block: 'start' }); e.focus({ preventScroll: true }); },
+    theirs: () => { paused = false; dirty = false; $('#banner').hidden = true; load(); draw(); status('Loaded the other version'); }, mine: () => { paused = false; $('#banner').hidden = true; dirty = true; save(); }
+  };
+  Object.assign(ACT, {
+    next: () => { const f = sorted(C.findings.filter(q => q.sev !== 'note'))[0]; if (f) ACT.fix([f.step, f.pid || '', f.rid || '', f.f || ''].join('|')); },
+    fix: q => { const [v, p, rs, f] = q.split('|'); if (String(view) !== v || (p && p !== pid)) go(v, p); if (!f) return;
+      const base = p ? `procs.${S.procs.findIndex(o => o.id === p)}.` : rs ? `res.${S.res.findIndex(o => o.id === rs)}.` : v === '1' ? 'scope.' : '', e = $(`[data-b="${base}${f}"]`); if (!e) return;
+      for (let d = e.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); },
+    term: () => {}, quick: q => { prefs.quick = !!q; keep(); draw(); $(`[data-a=quick][data-x="${q}"]`).focus(); }, scope: q => { scope = q; draw(); $(`main [data-a=scope][data-x="${q}"]`).focus(); },
+    theme: () => { prefs.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; keep(); theme(); themeLabel(); },
+    useloss: () => change(() => { const p = cur(); C.H.forEach(h => { p.loss[h.id] = String(Math.round(BIA.lossAt(p, h.h))); }); }, 'Loss figures filled in.'),
+    exportdlg: () => { const e = C.findings.filter(f => f.sev === 'error' && f.step !== 9).length, one = (k, t, d) => `<button type="button" data-a="ex" data-x="${k}"><b>${t}</b><span>${d}</span></button>`;
+      modal(`<h3>Export</h3>${e ? `<p>${tag('bad', plural(e, 'contradiction') + ' open')} The export will show this.</p>` : ''}
+        <fieldset><legend class="lab">Length, for PDF, Word and web page</legend><label class="check"><input type="radio" name="scope" value="full"${scope === 'full' ? ' checked' : ''}>Full report</label><label class="check"><input type="radio" name="scope" value="short"${scope === 'short' ? ' checked' : ''}>Management summary: recovery order, impact, gaps, actions and decision</label></fieldset>
+        <div class="formats">${one('pdf', 'PDF', 'Opens the print window. Choose "Save as PDF".')}${one('word', 'Word', 'A .docx file you can edit.')}${one('excel', 'Excel', 'A .xlsx workbook with ten sheets, always complete.')}${one('web', 'Web page', 'A single .html file that anyone can open.')}${one('csv', 'CSV', 'Nine tables in a .zip file, for other systems.')}${one('json', 'Backup', 'Everything, to open in this tool again.')}</div>
+        <p class="hint">Exported files are not encrypted. Share them with care.</p><div class="bar end">${btn('Close', 'closedlg')}</div>`).classList.add('wide'); },
+    ex: k => { $('#dlg').close(); try { EXPORT[k](); if (k !== 'pdf') toast('Export downloaded.'); } catch (err) { console.error(err); toast('The export failed. Download a backup and try again.'); } },
+    closedlg: () => $('#dlg').close(),
+    library: () => { const have = new Set(S.procs.map(p => p.name.trim().toLowerCase())); modal(`<h3>Choose from common processes</h3><p>Tick what you have. You can rename and change everything later.</p><div class="addlist">${LIBRARY.map(([g, l], i) => `<h4>${g}</h4>${l.map(([n, t], j) => `<label class="check"><input type="checkbox" value="${i}|${j}"${have.has(n.toLowerCase()) ? ' disabled' : ''}><span><strong>${n}</strong>${have.has(n.toLowerCase()) ? ', already added' : ''}<br><span class="hint">${t}</span></span></label>`).join('')}`).join('')}</div><div class="bar end">${btn('Cancel', 'closedlg')}${btn('Add selected', 'libadd', { c: 'go' })}</div>`).classList.add('wide'); },
+    libadd: () => { const l = $$('#dlg input:checked').map(e => { const [i, j] = e.value.split('|'), [n, t] = LIBRARY[i][1][j]; return { ...BIA.newProc(), name: n, desc: t }; }); $('#dlg').close(); if (l.length) change(() => { S.procs.push(...l); pid = l[0].id; }, `${plural(l.length, 'process', 'processes')} added.`); },
+    paste: () => { modal(`<h3>Paste a list of processes</h3><p>One process per line. In a spreadsheet, copy up to four columns in this order: name, department, owner, description.</p><label for="pastebox">List</label><textarea id="pastebox" rows="8"></textarea><div class="bar end">${btn('Cancel', 'closedlg')}${btn('Add processes', 'pasteadd', { c: 'go' })}</div>`).classList.add('wide'); $('#pastebox').focus(); },
+    pasteadd: () => { const have = new Set(S.procs.map(p => p.name.trim().toLowerCase())), l = []; let skip = 0;
+      $('#pastebox').value.split(/\r?\n/).slice(0, 1000).forEach((line, i) => { const [n = '', dept = '', owner = '', desc = ''] = line.split(line.includes('\t') ? '\t' : ';').map(v => v.trim().replace(/^"(.*)"$/, '$1')); if (!n || (i === 0 && /^(process( name)?|name)$/i.test(n))) return; if (have.has(n.toLowerCase())) { skip++; return; } have.add(n.toLowerCase()); l.push({ ...BIA.newProc(), name: n, dept, owner, desc }); });
+      $('#dlg').close(); const note = skip ? ` ${skip} skipped, because the name already exists.` : ''; if (l.length) change(() => { S.procs.push(...l); pid = l[0].id; }, `${plural(l.length, 'process', 'processes')} added.${note}`); else toast('Nothing added.' + note); }
+  });
+  const themeLabel = () => { $('#theme').textContent = document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme'; };
+  themeLabel(); dark.addEventListener('change', themeLabel);
+  const showTerm = b => { const e = $('#pop'), q = b.getBoundingClientRect(), [t, d] = TERMS[b.dataset.x]; e.innerHTML = `<strong>${esc(t)}</strong>${esc(d)}`; e.hidden = false; e.style.left = Math.max(16, Math.min(q.left + scrollX - 20, scrollX + document.documentElement.clientWidth - e.offsetWidth - 16)) + 'px'; e.style.top = (q.bottom + scrollY + 8) + 'px'; };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#pop').hidden = true; });
+
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'), q = b?.dataset.a === 'term'; if (q && ($('#pop').hidden || $('#pop').dataset.k !== b.getAttribute('data-x'))) { showTerm(b); $('#pop').dataset.k = b.dataset.x; } else if (!e.target.closest('#pop')) $('#pop').hidden = true; if (b && !b.disabled) ACT[b.dataset.a](b.dataset.x); });
+  const onEdit = e => {
+    const t = e.target, b = t.dataset.b;
+    if (t.matches('[data-pick]')) { if (e.type === 'change') { pid = t.value; draw('#pick'); } return; }
+    if (t.name === 'scope') { scope = t.value; if (view === 'report') draw(); return; }
+    if (t.dataset.sim) { if (e.type === 'change') { sim[t.dataset.sim] = t.value; $('[data-live=sim]').innerHTML = LIVE.sim(); } return; }
+    if (t.dataset.quick) { if (e.type !== 'change' || t.value === '') return; const [k, l] = t.dataset.quick.split('|'), p = cur(), row = p.r[k] || (p.r[k] = {}), at = [2, 3, 4].map(v => { const i = C.H.findIndex(h => (row[h.id] || 0) >= v); return i < 0 ? Infinity : i; }), n = l - 2, v = t.value === 'never' ? Infinity : Number(t.value);
+      at.forEach((q, i) => { at[i] = i < n ? Math.min(q, v) : i > n ? Math.max(q, v) : v; });
+      C.H.forEach((h, i) => { row[h.id] = 1 + at.filter(q => q <= i).length; }); touch(); draw(`[data-quick="${t.dataset.quick}"]`); return; }
+    if (t.dataset.prod) { if (e.type !== 'change') return; const p = cur(); p.products = p.products.filter(x => x !== t.dataset.prod); if (t.checked) p.products.push(t.dataset.prod); }
+    else if (t.dataset.sign) { if (e.type !== 'change') return; S.sign.c[t.dataset.sign] = t.checked; }
+    else if (b) {
+      if (t.type === 'number' && t.value !== '' && Number(t.value) < 0) t.value = '';
+      const v = t.matches('.rate') ? (t.value ? Number(t.value) : undefined) : b === 'crit.intolerable' ? Number(t.value) : t.dataset.del && t.value === '' ? undefined : t.value;
+      if (JSON.stringify(get(b)) === JSON.stringify(v)) return;
+      set(b, v);
+    } else return;
+    touch(); refresh();
+    if (t.dataset.redraw || (prefs.quick && t.matches('.rate')) || /uses\.\d+\.rid$/.test(b || '')) draw(`[data-b="${b}"]`);
+  };
+  document.addEventListener('input', onEdit); document.addEventListener('change', onEdit);
+  /* Scrolling the page must not change a number under the pointer */
+  document.addEventListener('wheel', e => { if (e.target.type === 'number' && e.target === document.activeElement) e.target.blur(); }, { passive: true });
+  $('#file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 1e7) { toast('That file is too large to be a BIA backup.'); return; }
+    let next; try { next = BIA.normalise(JSON.parse(await f.text())); } catch (x) { toast(x instanceof SyntaxError ? 'That file is not a readable backup.' : x.message); return; }
+    if (S.procs.length || S.scope.org || S.products.length ? await ask('Replace your data with this backup?', `The backup has ${plural(next.procs.length, 'process', 'processes')}. Your current analysis is removed from this browser.`, 'Open backup') : true) replace(next, 'Backup opened.'); });
+  window.addEventListener('beforeprint', () => { const p = $('#print'); if (!p.dataset.ready) p.innerHTML = `<div class="report">${report()}</div>`; });
+  window.addEventListener('afterprint', () => { delete $('#print').dataset.ready; });
+  window.addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  window.addEventListener('beforeunload', e => { if (dirty) { save(); if (dirty) e.preventDefault(); } });
+  window.addEventListener('storage', e => { if (e.key !== KEY) return; paused = true; clearTimeout(timer); $('#banner').hidden = false; status('Saving paused', true); });
+
+  const fresh = () => { const D = BIA.defaults(), c = { CA: 'CAD', GB: 'GBP', AU: 'AUD', NZ: 'NZD', CH: 'CHF', DE: 'EUR', FR: 'EUR', IE: 'EUR', AT: 'EUR', NL: 'EUR', BE: 'EUR', ES: 'EUR', IT: 'EUR' }[(navigator.language || '').split('-')[1]]; if (c) D.crit.currency = c; return D; };
+  function load() {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch { status('This browser blocks saving. Download a backup before you close the page.', true); return; }
+    if (!raw) { S = fresh(); status('Saves as you type'); return; }
+    try { S = BIA.normalise(JSON.parse(raw)); status('Saved'); }
+    catch { try { localStorage.setItem(KEY + '_damaged', raw); } catch { /* storage full */ } S = fresh(); toast('The saved data could not be read. A copy was kept in the browser under "' + KEY + '_damaged".'); }
+  }
+  load(); view = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'home'; draw();
+  window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v !== view && PAGES[v]) go(v); });
+})();
+</script>
+</body>
+</html>
