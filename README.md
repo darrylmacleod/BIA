@@ -24,7 +24,7 @@ The full guide is in the tool under **What is a BIA?** It covers reasons, kinds 
 
 ## Get started
 
-1. Download `bia-tool.html` and open it in a browser.
+1. Download `bia.html` and open it in a browser.
 2. Choose **Load a worked example** to see a finished analysis of a fictional company.
 3. Choose **Delete everything** on the Overview page, then **Start with step 1**.
 4. In step 2, replace the placeholder values (see [Settings to change](#settings-to-change)).
